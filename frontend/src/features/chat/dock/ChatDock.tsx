@@ -89,7 +89,14 @@ const SparkIcon = () => (
 )
 
 /** `defaultVisible` 控制是否默认常驻右下角按钮；用过划词/追问后即使未开启也会显示。 */
-export const ChatDock = ({ defaultVisible = false }: { defaultVisible?: boolean }) => {
+export const ChatDock = ({
+  defaultVisible = false,
+  scopeKey,
+}: {
+  defaultVisible?: boolean
+  /** 同一路由内换了内容（如复习页换题）时传新值，按换页处理悬浮窗与按钮。 */
+  scopeKey?: string
+}) => {
   const location = useLocation()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -141,17 +148,18 @@ export const ChatDock = ({ defaultVisible = false }: { defaultVisible?: boolean 
   useEffect(closeSearchPanel, [activeId])
   useEffect(stopReadAloud, [activeId])
 
-  // 悬浮窗属于当前页面：换页时先关闭，再丢弃上一页未发送的文字、附件与引用，避免串页
-  const lastLocationKey = useRef(location.key)
+  // 悬浮窗属于当前页面：换页（或同页换内容）时先关闭，再丢弃上一页未发送的文字、附件与引用，避免串页
+  const pageScope = `${location.key}:${scopeKey ?? ''}`
+  const lastScope = useRef(pageScope)
   useLayoutEffect(() => {
-    if (lastLocationKey.current === location.key) {
+    if (lastScope.current === pageScope) {
       return
     }
-    lastLocationKey.current = location.key
+    lastScope.current = pageScope
     useDock.getState().closeDock()
     useDock.getState().resetActivation()
     clearDraft(useChatStore.getState().activeId)
-  }, [location.key])
+  }, [pageScope])
 
   const finishDrag = useCallback(() => {
     setDragging(false)

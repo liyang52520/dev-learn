@@ -143,7 +143,7 @@ export default function ReviewPage() {
       )}
       {session.toast && <div className="review-toast" role="status">{session.toast}</div>}
       <Suspense fallback={null}>
-        <ChatOverlay />
+        <ChatOverlay scopeKey={card ? String(card.cardId) : undefined} />
       </Suspense>
     </div>
   )
