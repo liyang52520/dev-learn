@@ -28,6 +28,7 @@ const AdminListPage = lazy(() => import('@/features/admin/posts/AdminListPage'))
 const AdminEditorPage = lazy(() => import('@/features/admin/posts/AdminEditorPage'))
 const AdminPreviewPage = lazy(() => import('@/features/admin/posts/AdminPreviewPage'))
 const AdminStudyPage = lazy(() => import('@/features/admin/study/AdminStudyPage'))
+const AdminChatPage = lazy(() => import('@/features/admin/AdminChatPage'))
 const AdminBackupPage = lazy(() => import('@/features/admin/backup/AdminBackupPage'))
 
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
@@ -90,6 +91,14 @@ export function App() {
               element={
                 <AdminGuard>
                   <AdminStudyPage />
+                </AdminGuard>
+              }
+            />
+            <Route
+              path="admin/chat"
+              element={
+                <AdminGuard>
+                  <AdminChatPage />
                 </AdminGuard>
               }
             />

@@ -39,7 +39,10 @@ export const describeReply = (reply: AssistantMessage): Notice | null => {
       case 'rateLimited':
         return { text: translate('replyRateLimited') }
       case 'serverBusy':
-        return { text: translate('completionServerBusyToast') }
+        // 503（Key 未配置）等场景后端会返回具体提示，优先展示，而不是通用的"服务器繁忙"
+        return message && !message.startsWith('服务器繁忙') && !message.includes('busy')
+          ? { text: message }
+          : { text: translate('completionServerBusyToast') }
       default:
         return message ? { text: message } : null
     }

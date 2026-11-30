@@ -6,6 +6,8 @@ import type {
   BackupResult,
   BackupStatus,
   BankListResponse,
+  ChatConfig,
+  ChatConfigUpdate,
   CreateQuestionRequest,
   DeleteQuestionResponse,
   FrontMatter,
@@ -170,4 +172,12 @@ export function overwriteBackup(branch: string): Promise<BackupResult> {
 
 export function restoreBackup(ref: string): Promise<BackupResult> {
   return apiSend<BackupResult>('POST', '/api/admin/backup/restore', { ref })
+}
+
+export function fetchChatConfig(): Promise<ChatConfig> {
+  return apiGet<ChatConfig>('/api/admin/chat/config')
+}
+
+export function saveChatConfig(config: ChatConfigUpdate): Promise<ChatConfig> {
+  return apiSend<ChatConfig>('POST', '/api/admin/chat/config', config)
 }

@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.core.config import settings
 from app.core.security import check_origin
+from app.features.chat import repository as chat_repo
 
 router = APIRouter(prefix="/api/chat/proxy", include_in_schema=False)
 
@@ -60,6 +61,16 @@ def is_allowed(path: str) -> bool:
     return any(pattern.search(path) for pattern in _ALLOWED_PATHS)
 
 
+def _resolve_api_key() -> str:
+    """解析实际生效的 API Key：环境变量优先，否则读后台保存的文件。"""
+    if settings.deepseek_api_key:
+        return settings.deepseek_api_key
+    value = chat_repo.load().get("api_key", "")
+    if isinstance(value, str):
+        return value.strip()
+    return ""
+
+
 def _request_headers(request: Request, api_key: str) -> dict[str, str]:
     headers = {
         name: value
@@ -92,9 +103,14 @@ async def _stream(client: httpx.AsyncClient, upstream: httpx.Response) -> AsyncI
     "/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], response_model=None
 )
 async def proxy(path: str, request: Request) -> StreamingResponse | JSONResponse:
-    if not settings.deepseek_api_key:
+    api_key = _resolve_api_key()
+    if not api_key:
         return JSONResponse(
-            {"error": {"message": "服务端未配置 DEEPSEEK_API_KEY"}},
+            {
+                "error": {
+                    "message": "AI 服务未配置 API Key，请在后台「AI 设置」中填入，或设置 DEEPSEEK_API_KEY 环境变量。"
+                }
+            },
             status_code=503,
         )
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
@@ -110,7 +126,7 @@ async def proxy(path: str, request: Request) -> StreamingResponse | JSONResponse
         upstream_request = client.build_request(
             request.method,
             url,
-            headers=_request_headers(request, settings.deepseek_api_key),
+            headers=_request_headers(request, api_key),
             content=request.stream(),
         )
         upstream = await client.send(upstream_request, stream=True)

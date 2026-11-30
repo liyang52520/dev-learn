@@ -809,6 +809,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/chat/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Config */
+        get: operations["read_config_api_admin_chat_config_get"];
+        put?: never;
+        /** Write Config */
+        post: operations["write_config_api_admin_chat_config_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -904,6 +922,11 @@ export interface components {
              * @default false
              */
             needsSetup: boolean;
+            /**
+             * Aibuttonvisible
+             * @default true
+             */
+            aiButtonVisible: boolean;
         };
         /**
          * BackupBranch
@@ -1128,6 +1151,29 @@ export interface components {
             answerHtml: string;
             /** Notes */
             notes: components["schemas"]["Note"][];
+        };
+        /**
+         * ChatConfig
+         * @description 返回给前端的配置：key 只给有没有，不回显。
+         */
+        ChatConfig: {
+            /** Hasapikey */
+            hasApiKey: boolean;
+            /** Aibuttonvisible */
+            aiButtonVisible: boolean;
+        };
+        /**
+         * ChatConfigUpdate
+         * @description 提交给后端的配置。
+         *
+         *     - `api_key=None` 表示用户没改 key，保留当前值；空字符串表示清空。
+         *     - `ai_button_visible` 必填。
+         */
+        ChatConfigUpdate: {
+            /** Apikey */
+            apiKey?: string | null;
+            /** Aibuttonvisible */
+            aiButtonVisible: boolean;
         };
         /** CreatePostRequest */
         CreatePostRequest: {
@@ -3387,6 +3433,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_config_api_admin_chat_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConfig"];
+                };
+            };
+        };
+    };
+    write_config_api_admin_chat_config_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatConfigUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConfig"];
                 };
             };
             /** @description Validation Error */

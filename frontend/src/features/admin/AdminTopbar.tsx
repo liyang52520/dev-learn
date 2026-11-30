@@ -63,6 +63,9 @@ export function AdminTopbar() {
         <Link to="/admin/study" className={pathname.startsWith('/admin/study') ? 'is-active' : undefined}>
           学习
         </Link>
+        <Link to="/admin/chat" className={pathname.startsWith('/admin/chat') ? 'is-active' : undefined}>
+          AI
+        </Link>
         <Link to="/admin/backup" className={pathname.startsWith('/admin/backup') ? 'is-active' : undefined}>
           备份
         </Link>

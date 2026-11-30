@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 
+import { fetchMe } from '@/features/admin/api'
 import { PageSkeleton } from '@/shared/components/PageSkeleton'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -10,6 +12,15 @@ const ChatOverlay = lazy(() =>
 )
 
 export function SiteLayout() {
+  // 复用 AdminGuard 的缓存，决定是否挂载 ChatOverlay（悬浮窗 + launcher 按钮）
+  const { data: authState } = useQuery({
+    queryKey: ['admin', 'me'],
+    queryFn: fetchMe,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+
   return (
     <div className="site">
       <Header />
@@ -20,10 +31,12 @@ export function SiteLayout() {
         </Suspense>
       </main>
       <Footer />
-      {/* 对话能力按需加载，不进入首屏主包 */}
-      <Suspense fallback={null}>
-        <ChatOverlay />
-      </Suspense>
+      {/* AI 入口关闭时不挂载 ChatOverlay，避免加载 chat 模块首屏包 */}
+      {authState?.aiButtonVisible !== false && (
+        <Suspense fallback={null}>
+          <ChatOverlay />
+        </Suspense>
+      )}
     </div>
   )
 }

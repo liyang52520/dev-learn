@@ -16,6 +16,7 @@ from app.features.backup import scheduler as backup_scheduler
 from app.features.backup.router import router as backup_router
 from app.features.blog.router import router as blog_router
 from app.features.chat.router_proxy import router as chat_proxy_router
+from app.features.chat.router_settings import router as chat_settings_router
 from app.features.chat.router_storage import router as chat_storage_router
 from app.features.chat.storage import ChatStorageError
 from app.features.media.router import router as media_router
@@ -85,6 +86,7 @@ def _include_routers(app: FastAPI) -> None:
         review_admin_router,
         backup_router,
         chat_proxy_router,
+        chat_settings_router,
         chat_storage_router,
     ):
         app.include_router(router)
