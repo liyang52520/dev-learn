@@ -31,7 +31,7 @@ export function SiteLayout() {
         </Suspense>
       </main>
       <Footer />
-      {/* AI 入口默认关闭：只有后台明确开启才挂载 ChatOverlay */}
+      {/* 后台开关只控制页面内悬浮按钮；顶部导航的 AI 入口始终保留 */}
       {authState?.aiButtonVisible === true && (
         <Suspense fallback={null}>
           <ChatOverlay />

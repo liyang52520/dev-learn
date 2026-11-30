@@ -90,22 +90,22 @@ export function ChatConfigForm() {
 
       <section className="chat-admin-card">
         <div className="chat-admin-card-head">
-          <h2>AI 入口</h2>
+          <h2>页面内 AI 按钮</h2>
           <p>
-            控制顶部导航的「AI 对话」按钮和页面右下角的悬浮按钮。关闭后直接访问
-            <code>/chat</code> 仍然可用。
+            控制页面右下角的悬浮按钮与划词对话入口。关闭后顶部导航的「AI 对话」仍然保留，
+            直接访问 <code>/chat</code> 也照常可用。
           </p>
         </div>
         <div className="chat-admin-switch-row">
           <div>
-            <span className="chat-admin-label">在页面中显示 AI 入口</span>
+            <span className="chat-admin-label">在页面中显示 AI 悬浮按钮</span>
             <p className="chat-admin-help">默认关闭，仅需要时开启。</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={visible}
-            aria-label="在页面中显示 AI 入口"
+            aria-label="在页面中显示 AI 悬浮按钮"
             className="chat-switch"
             onClick={() => setState({ ...state, visible: !visible })}
           >

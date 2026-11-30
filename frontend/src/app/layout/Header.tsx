@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 
-import { fetchMe, logout } from '@/features/admin/api'
+import { logout } from '@/features/admin/api'
 import { BrandMark } from '@/shared/components/BrandMark'
 import {
   LogoutIcon,
@@ -34,15 +34,6 @@ export function Header() {
   const [loggingOut, setLoggingOut] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const { hidden, snapping } = useHeaderVisibility(pathname)
-
-  // 复用 AdminGuard 的缓存，拿到 aiButtonVisible 设置来决定 AI 入口是否显示
-  const { data: authState } = useQuery({
-    queryKey: ['admin', 'me'],
-    queryFn: fetchMe,
-    staleTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  })
 
   useEffect(() => {
     setMenuOpen(false)
@@ -115,11 +106,10 @@ export function Header() {
             <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
               学习
             </Link>
-            {authState?.aiButtonVisible === true && (
-              <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
-                AI 对话
-              </Link>
-            )}
+            {/* 顶部导航始终保留 AI 入口；后台开关只控制页面内的悬浮按钮 */}
+            <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
+              AI 对话
+            </Link>
           </nav>
 
           <div className="header-actions">

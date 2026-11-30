@@ -16,7 +16,7 @@ export default function AdminChatPage() {
           <div>
             <p className="admin-kicker">AI CHAT</p>
             <h1>AI 对话设置</h1>
-            <p className="admin-lede">配置 DeepSeek API Key，并决定站内是否显示 AI 对话入口。</p>
+            <p className="admin-lede">配置 DeepSeek API Key，并决定页面内是否显示 AI 悬浮按钮。</p>
           </div>
         </div>
         <ChatConfigForm />

@@ -24,7 +24,7 @@ def _path() -> Path:
 
 
 def _default() -> dict[str, Any]:
-    # AI 入口默认关闭：不想用的人不必看到悬浮按钮。
+    # 页面内 AI 悬浮按钮默认关闭；顶部导航的 AI 入口不受这个开关影响。
     return {"api_key": "", "ai_button_visible": False}
 
 
