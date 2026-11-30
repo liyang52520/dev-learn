@@ -127,7 +127,7 @@ def _build() -> BackupStatus:
     if merging:
         message = f"正在合并 {merge_branch or '远端分支'}，合并完成前复习暂停。"
     elif dirty:
-        message = "工作区有未提交改动；推送时会连同 blog / study / anki 一起提交。"
+        message = "工作区有未提交改动；推送时会连同 blog / study / anki / chat 一起提交。"
 
     return BackupStatus(
         repo=True,

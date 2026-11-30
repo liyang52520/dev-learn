@@ -72,6 +72,7 @@ export function Header() {
 
   const isBlog = pathname === '/' || pathname.startsWith('/posts') || pathname.startsWith('/blog')
   const isStudy = pathname.startsWith('/study')
+  const isChat = pathname.startsWith('/chat')
   const dark = theme === 'dark'
   const headerClass = `site-header${hidden ? ' is-hidden' : ''}${snapping ? ' is-snap' : ''}`
 
@@ -104,6 +105,9 @@ export function Header() {
             </Link>
             <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
               学习
+            </Link>
+            <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
+              AI 对话
             </Link>
           </nav>
 

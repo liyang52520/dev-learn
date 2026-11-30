@@ -1,11 +1,33 @@
 import { Link } from 'react-router-dom'
 
+import { pushContext } from '@/features/chat/context/contextActions'
 import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon } from '@/shared/components/Icons'
 import { HtmlContent } from '@/shared/components/HtmlContent'
 import type { QuestionDetail } from '@/types/models'
 
 export function QuestionContent({ question }: { question: QuestionDetail }) {
   const topic = question.topic
+
+  const askQuestion = () => {
+    const answer = document.querySelector('.study-answer')?.textContent?.trim() ?? ''
+    const lines = [
+      `题目：${question.title}`,
+      `专题：${topic.label} · 第 ${question.no} 题`,
+    ]
+    if (question.aliases.length > 0) {
+      lines.push(`同义题面：${question.aliases.join('；')}`)
+    }
+    if (answer) {
+      lines.push('', '答案：', answer.slice(0, 6000))
+    }
+    void pushContext({
+      kind: 'question',
+      title: `${topic.label} · 第 ${question.no} 题`,
+      text: lines.join('\n'),
+      url: window.location.pathname,
+    })
+  }
+
   return (
     <main className="study-main">
       <header className="study-question-head">
@@ -16,6 +38,14 @@ export function QuestionContent({ question }: { question: QuestionDetail }) {
           <ChevronRightIcon className="icon" />
           <span>{topic.no}</span>
           <span className="study-crumb-actions">
+            <button
+              type="button"
+              className="quick-edit"
+              onClick={askQuestion}
+              title="把题目和答案送进 AI 对话"
+            >
+              追问 AI
+            </button>
             <Link
               to={`/admin/study?tab=bank&topic=${encodeURIComponent(topic.id)}&qid=${encodeURIComponent(question.id)}`}
               className="quick-edit"

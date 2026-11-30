@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { NotePanel } from '@/features/study/components/NotePanel'
@@ -7,6 +7,8 @@ import { QuestionCard } from '../components/QuestionCard'
 import { ReviewDone } from '../components/ReviewDone'
 import { ReviewTop } from '../components/ReviewTop'
 import { useReviewSession } from '../useReviewSession'
+
+const ChatOverlay = lazy(() => import('@/features/chat/ChatOverlay').then((m) => ({ default: m.ChatOverlay })))
 
 export default function ReviewPage() {
   const session = useReviewSession()
@@ -139,12 +141,10 @@ export default function ReviewPage() {
       {(phase === 'question' || phase === 'answer') && (
         <p className="review-shortcuts">空格 显示答案 · 1–4 评分 · U 撤销 · B 埋藏 · S 暂停 · F 标记 · Esc 结束本轮</p>
       )}
-
-      {session.toast && (
-        <div className="review-toast" role="status">
-          {session.toast}
-        </div>
-      )}
+      {session.toast && <div className="review-toast" role="status">{session.toast}</div>}
+      <Suspense fallback={null}>
+        <ChatOverlay />
+      </Suspense>
     </div>
   )
 }

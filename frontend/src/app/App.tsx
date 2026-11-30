@@ -19,6 +19,10 @@ const StudyIndexPage = lazy(() => import('@/features/study/pages/StudyIndexPage'
 const TopicPage = lazy(() => import('@/features/study/pages/TopicPage'))
 const QuestionPage = lazy(() => import('@/features/study/pages/QuestionPage'))
 const ReviewPage = lazy(() => import('@/features/review/pages/ReviewPage'))
+const ChatPage = lazy(() => import('@/features/chat/ChatPage'))
+const ChatLayout = lazy(() =>
+  import('@/features/chat/ChatLayout').then((module) => ({ default: module.ChatLayout })),
+)
 const AdminLoginPage = lazy(() => import('@/features/admin/auth/AdminLoginPage'))
 const AdminListPage = lazy(() => import('@/features/admin/posts/AdminListPage'))
 const AdminEditorPage = lazy(() => import('@/features/admin/posts/AdminEditorPage'))
@@ -53,6 +57,16 @@ export function App() {
               <Route path="study/:topic" element={<TopicPage />} />
               <Route path="study/:topic/:qid" element={<QuestionPage />} />
               <Route path="*" element={<NotFoundPage />} />
+            </Route>
+            <Route
+              path="chat"
+              element={
+                <AdminGuard>
+                  <ChatLayout />
+                </AdminGuard>
+              }
+            >
+              <Route index element={<ChatPage />} />
             </Route>
             <Route
               path="review"

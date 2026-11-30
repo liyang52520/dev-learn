@@ -1,0 +1,35 @@
+.page {
+  position: absolute;
+  inset: 0;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.collapse {
+  position: absolute;
+  top: 13px;
+  right: 16px;
+  z-index: 5;
+  padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.collapse:hover {
+  border-color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-primary);
+}
+
+@media (max-width: 767px) {
+  .collapse {
+    display: none;
+  }
+}

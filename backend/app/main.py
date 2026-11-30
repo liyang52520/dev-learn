@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
@@ -14,6 +15,9 @@ from app.features.auth.router import router as auth_router
 from app.features.backup import scheduler as backup_scheduler
 from app.features.backup.router import router as backup_router
 from app.features.blog.router import router as blog_router
+from app.features.chat.router_proxy import router as chat_proxy_router
+from app.features.chat.router_storage import router as chat_storage_router
+from app.features.chat.storage import ChatStorageError
 from app.features.media.router import router as media_router
 from app.features.posts.router_admin import router as posts_admin_router
 from app.features.posts.router_public import router as posts_router
@@ -49,9 +53,18 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.add_middleware(RequestLogMiddleware)
     install_site_guard(app)
+    _install_chat_errors(app)
     _include_routers(app)
     mount_site(app)
     return app
+
+
+def _install_chat_errors(app: FastAPI) -> None:
+    """对话存储的错误按 chat-demo 客户端约定的 {error: code} 返回。"""
+
+    @app.exception_handler(ChatStorageError)
+    def _handle(_: Request, error: ChatStorageError) -> JSONResponse:
+        return JSONResponse({"error": error.code}, status_code=error.status)
 
 
 def _include_routers(app: FastAPI) -> None:
@@ -71,6 +84,8 @@ def _include_routers(app: FastAPI) -> None:
         review_router,
         review_admin_router,
         backup_router,
+        chat_proxy_router,
+        chat_storage_router,
     ):
         app.include_router(router)
 

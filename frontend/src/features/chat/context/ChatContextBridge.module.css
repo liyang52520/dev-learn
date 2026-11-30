@@ -1,0 +1,46 @@
+.toolbar {
+  position: fixed;
+  z-index: 95;
+  transform: translateX(-50%);
+  animation: rise 0.14s ease-out;
+}
+
+.ask,
+.imageAsk {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ask:hover,
+.imageAsk:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.imageAsk {
+  position: fixed;
+  z-index: 94;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

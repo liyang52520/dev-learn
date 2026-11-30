@@ -1,0 +1,13 @@
+.layout {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  height: calc(100dvh - 68px);
+  min-height: 0;
+}

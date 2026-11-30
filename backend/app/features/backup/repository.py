@@ -162,7 +162,7 @@ def update_tracking(branch: str) -> None:
 
 
 def commit_all(message: str) -> tuple[bool, str]:
-    """提交工作区全部改动（blog / study / anki）；返回 (是否有提交, 短 sha)。"""
+    """提交工作区全部改动（blog / study / anki / chat）；返回 (是否有提交, 短 sha)。"""
     _must("add", "-A")
     result = _git("diff", "--cached", "--quiet")
     if result.returncode == 0:

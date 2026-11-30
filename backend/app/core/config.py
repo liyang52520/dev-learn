@@ -40,6 +40,15 @@ class Settings:
     data_sync_branch: str = field(
         default_factory=lambda: os.environ.get("DATA_SYNC_BRANCH", "").strip()
     )
+    # DeepSeek 官方 Key 只放在服务端，由 /api/chat/proxy 注入上游请求。
+    deepseek_api_key: str = field(
+        default_factory=lambda: os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    )
+    deepseek_api_origin: str = field(
+        default_factory=lambda: (
+            os.environ.get("DEEPSEEK_API_ORIGIN", "").strip() or "https://api.deepseek.com"
+        ).rstrip("/")
+    )
 
     @property
     def backend_dir(self) -> Path:
@@ -78,6 +87,11 @@ class Settings:
     @property
     def anki_dir(self) -> Path:
         return self.data_dir / "anki"
+
+    @property
+    def chat_dir(self) -> Path:
+        """AI 对话的会话与附件原件，跟随 backend/data 一起备份。"""
+        return self.data_dir / "chat"
 
     @property
     def trash_dir(self) -> Path:
