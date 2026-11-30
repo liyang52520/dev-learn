@@ -8,7 +8,7 @@ import {
 } from '../../services/markdown/highlight'
 import { IconCheckOutline16, IconCopyOutline16 } from '../base/icons'
 import { showToast } from '../base/toastState'
-import { copyText } from '../../lib/clipboard'
+import { copyText } from '../../../../shared/lib/clipboard'
 import { MermaidDiagram } from './MermaidDiagram'
 import styles from './CodeBlock.module.css'
 

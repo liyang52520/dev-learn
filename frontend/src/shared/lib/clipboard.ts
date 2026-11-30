@@ -1,3 +1,4 @@
+/** 复制文本到剪贴板：优先异步剪贴板 API，非安全上下文（局域网 HTTP 访问）回退到 execCommand。 */
 export const copyText = async (text: string): Promise<boolean> => {
   try {
     if (navigator.clipboard?.writeText) {

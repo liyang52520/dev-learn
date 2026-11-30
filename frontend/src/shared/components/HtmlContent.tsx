@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { copyText } from '../lib/clipboard'
 
 type Props = {
   html: string
@@ -51,11 +52,10 @@ export function HtmlContent({ html, className }: Props) {
       const block = button.closest('.code-block')
       const code = block?.querySelector('pre')?.textContent ?? ''
       button.classList.remove('is-copied', 'is-copy-failed')
-      try {
-        await navigator.clipboard.writeText(code)
+      if (await copyText(code)) {
         button.textContent = '已复制'
         button.classList.add('is-copied')
-      } catch {
+      } else {
         button.textContent = '复制失败'
         button.classList.add('is-copy-failed')
       }
