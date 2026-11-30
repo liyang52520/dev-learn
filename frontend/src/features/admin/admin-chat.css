@@ -147,6 +147,70 @@
   left: calc(100% - 21px);
 }
 
+.chat-admin-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.chat-admin-field + .chat-admin-field {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-admin-field .chat-admin-label {
+  display: block;
+}
+
+.chat-admin-select {
+  flex: none;
+  height: 36px;
+  min-width: 150px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.chat-admin-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.chat-admin-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chat-admin-selects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.chat-admin-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.chat-admin-note.is-ok {
+  color: #2f9e6e;
+}
+
+.chat-admin-note.is-error {
+  color: #c2413a;
+}
+
 .chat-admin-actions {
   display: flex;
   align-items: center;
@@ -165,5 +229,20 @@
 
   .chat-admin-switch-row {
     align-items: flex-start;
+  }
+
+  .chat-admin-field {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .chat-admin-selects {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .chat-admin-select {
+    width: 100%;
   }
 }

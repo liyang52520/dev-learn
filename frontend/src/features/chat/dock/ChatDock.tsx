@@ -1,19 +1,25 @@
 import clsx from 'clsx'
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { ChatSurface } from '../ChatSurface'
-import { IconCloseOutline16, IconNewChatOutline20, IconSettingsOutline16 } from '../components/base/icons'
+import { IconCloseOutline16, IconNewChatOutline20 } from '../components/base/icons'
 import { Toast } from '../components/base/Toast'
 import { showToast } from '../components/base/toastState'
 import { closeSearchPanel } from '../components/search/searchPanelState'
 import { SearchPanel } from '../components/search/SearchPanel'
 import { SessionView } from '../components/session/SessionView'
 import { Welcome } from '../components/session/Welcome'
-import { SettingsDialog } from '../components/settings/SettingsDialog'
-import { openSettings } from '../components/settings/settingsDialogState'
 import { useIsMobile } from '../app/viewport'
 import { onUploadNotice } from '../services/attachments'
+import { clearDraft } from '../services/chat/drafts'
 import { stopReadAloud } from '../services/speech/readAloud'
 import {
   bindChatPersistence,
@@ -82,11 +88,13 @@ const SparkIcon = () => (
   </svg>
 )
 
-export const ChatDock = () => {
+/** `defaultVisible` 控制是否默认常驻右下角按钮；用过划词/追问后即使未开启也会显示。 */
+export const ChatDock = ({ defaultVisible = false }: { defaultVisible?: boolean }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const open = useDock((state) => state.open)
+  const activated = useDock((state) => state.activated)
   const openDock = useDock((state) => state.openDock)
   const closeDock = useDock((state) => state.closeDock)
   const [rect, setRect] = useState<Rect | null>(null)
@@ -132,6 +140,18 @@ export const ChatDock = () => {
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(closeSearchPanel, [activeId])
   useEffect(stopReadAloud, [activeId])
+
+  // 悬浮窗属于当前页面：换页时先关闭，再丢弃上一页未发送的文字、附件与引用，避免串页
+  const lastLocationKey = useRef(location.key)
+  useLayoutEffect(() => {
+    if (lastLocationKey.current === location.key) {
+      return
+    }
+    lastLocationKey.current = location.key
+    useDock.getState().closeDock()
+    useDock.getState().resetActivation()
+    clearDraft(useChatStore.getState().activeId)
+  }, [location.key])
 
   const finishDrag = useCallback(() => {
     setDragging(false)
@@ -205,7 +225,6 @@ export const ChatDock = () => {
   }
 
   const expand = () => {
-    sessionStorage.setItem('chat:return-to', `${location.pathname}${location.search}`)
     closeDock()
     navigate('/chat')
   }
@@ -215,6 +234,9 @@ export const ChatDock = () => {
   }
 
   if (!open) {
+    if (!defaultVisible && !activated) {
+      return null
+    }
     return (
       <button
         className={styles.launcher}
@@ -245,14 +267,6 @@ export const ChatDock = () => {
             </button>
             <button type="button" className={styles.action} onClick={expand} title="展开全页">
               <ExpandIcon />
-            </button>
-            <button
-              type="button"
-              className={styles.action}
-              onClick={() => openSettings('general')}
-              title="设置"
-            >
-              <IconSettingsOutline16 />
             </button>
             <button type="button" className={styles.action} onClick={closeDock} title="关闭">
               <IconCloseOutline16 />
@@ -291,7 +305,6 @@ export const ChatDock = () => {
         </div>
       </div>
       <SearchPanel />
-      <SettingsDialog />
       <Toast />
       {!isMobile ? (
         <span

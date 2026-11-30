@@ -125,8 +125,8 @@ dev-learn/
 | `/blog/archive`、`/blog/tags`、`/blog/tags/:tag`、`/blog/categories`、`/blog/categories/:category` | 归档、标签云与筛选、分类云与筛选 |
 | `/study`、`/study/:topic`、`/study/:topic/:qid` | 专题总览、专题首页（跳第一题）、三栏题目页 |
 | `/review` | 复习页（专注布局，不套 Header/Footer） |
-| `/chat` | 全页 AI 对话；页内「收起为悬浮窗」回到来源页 |
-| `/admin`、`/admin/login`、`/admin/study`、`/admin/backup` | 文章列表、登录、学习设置（`?tab=stats\|bank\|settings`）、数据备份 |
+| `/chat` | 全页 AI 对话（专注布局，侧边栏只有会话列表，无设置入口） |
+| `/admin`、`/admin/login`、`/admin/study`、`/admin/chat`、`/admin/backup` | 文章列表、登录、学习设置（`?tab=stats\|bank\|settings`）、AI 设置、数据备份 |
 | `/admin/edit/:type/:slug`、`/admin/preview/:type/:slug` | 编辑器、整页预览（`type` 只能是 `posts`/`drafts`） |
 
 站点是单人使用，**除 `/admin/login` 外所有页面都要登录**：未登录访问任意路由会跳 `/admin/login`，
@@ -335,6 +335,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，保留上游结构） |
 | 全页 / 悬浮窗 | `ChatPage.tsx`、`ChatDock.tsx`、`ChatOverlay.tsx` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts` |
+| 后台设置 | `frontend/src/features/admin/AdminChatPage.tsx`（API Key、悬浮入口、朗读/位置、对话数据） |
 | 后端代理 | `backend/app/features/chat/router_proxy.py` |
 | 会话与附件 | `backend/app/features/chat/storage.py`、`backend/data/chat/` |
 
@@ -345,7 +346,8 @@ npm run typecheck && npm run lint && npm run test && npm run build
 3. 会话与附件按 `backend/data/chat/` 落盘并随 dev-anki 仓库同步；单会话 64 MB、单附件 20 MB，超出返回 413。
 4. 划词逻辑：悬浮窗关着时按当前页面找 `originPath` 相同的会话，找到就恢复，没有就新建并记下来源；悬浮窗开着时不切会话，引用直接进当前输入框。永远不自动发送；引用卡片复用附件卡片（`FileCard`）样式，与附件排在同一横向滚动行，点卡片打开原文，当前会话已有内容时行末提供「另起对话」。
 5. 图片入口只接受页面内 ≥120×80 的图片，按登录态取回后走上传；失败降级为图片地址引用。题目页「追问 AI」把题面与答案作为引用送入。
-6. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口与 `/chat` 全页（含 390px）。
+6. 悬浮入口：`ChatOverlay` 始终挂载划词与图片「问 AI」；后台「默认显示 AI 悬浮按钮」只决定右下角按钮是否常驻，关闭时用过「问 AI」之后才出现。悬浮窗属于当前页面：换页自动关闭，并丢弃上一页未发送的文字、附件与引用（已发送内容仍留在会话里）；全页与悬浮窗都不再提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
+7. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口与 `/chat` 全页（含 390px）。
 
 ### 1.12 部署到服务器
 

@@ -14,7 +14,6 @@ import { closeSearchPanel } from '../components/search/searchPanelState'
 import { SessionView } from '../components/session/SessionView'
 import { MobileHeader } from '../components/session/MobileHeader'
 import { Welcome } from '../components/session/Welcome'
-import { SettingsDialog } from '../components/settings/SettingsDialog'
 import { Toast } from '../components/base/Toast'
 import { showToast } from '../components/base/toastState'
 import { onUploadNotice } from '../services/attachments'
@@ -129,7 +128,6 @@ export const App = () => {
         </main>
         <SearchPanel />
       </div>
-      <SettingsDialog />
       <Toast />
     </>
   )
