@@ -146,7 +146,7 @@
 
 @media (max-width: 680px) {
   .header-inner {
-    width: calc(100% - 32px);
+    padding: 0 16px;
     gap: 8px;
   }
 
