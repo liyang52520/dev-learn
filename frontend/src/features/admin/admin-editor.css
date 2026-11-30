@@ -17,7 +17,8 @@
 .editor-topbar {
   position: sticky;
   top: 0;
-  z-index: 50;
+  /* 必须低于后台顶栏（40），否则顶栏里的账户菜单会被这条工具栏压住。 */
+  z-index: 30;
   height: 60px;
   padding: 0 20px;
   display: flex;
@@ -86,6 +87,15 @@
   border-right: 1px solid var(--line);
   background: var(--bg-elev);
   overflow-y: auto;
+}
+
+/* 原生日期时间控件跟随站点主题，否则暗色下弹层仍是白底。 */
+.editor-meta input[type='datetime-local'] {
+  color-scheme: light;
+}
+
+html.dark .editor-meta input[type='datetime-local'] {
+  color-scheme: dark;
 }
 
 .editor-panel-title {

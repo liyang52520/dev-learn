@@ -14,6 +14,23 @@ function splitTerms(value: string): string[] {
     .filter(Boolean)
 }
 
+// front matter 存 "YYYY-MM-DD HH:mm:ss"，datetime-local 用 "YYYY-MM-DDTHH:mm:ss"。
+const DATE_PATTERN = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2}))?)?$/
+
+function toInputValue(value: string): string {
+  const match = value.trim().match(DATE_PATTERN)
+  if (!match) return ''
+  const [, date, time = '00:00', seconds = '00'] = match
+  return `${date}T${time}:${seconds}`
+}
+
+function fromInputValue(value: string): string {
+  const match = value.match(DATE_PATTERN)
+  if (!match) return ''
+  const [, date, time = '00:00', seconds = '00'] = match
+  return `${date} ${time}:${seconds}`
+}
+
 export function EditorMetaPanel({ front, slug, bodyLength, onChange }: Props) {
   return (
     <aside className="editor-meta">
@@ -25,9 +42,10 @@ export function EditorMetaPanel({ front, slug, bodyLength, onChange }: Props) {
       <label className="admin-field">
         <span>日期</span>
         <input
-          value={front.date}
-          onChange={(event) => onChange({ date: event.target.value })}
-          placeholder="YYYY-MM-DD HH:mm:ss"
+          type="datetime-local"
+          step="1"
+          value={toInputValue(front.date)}
+          onChange={(event) => onChange({ date: fromInputValue(event.target.value) })}
         />
       </label>
       <label className="admin-field">
