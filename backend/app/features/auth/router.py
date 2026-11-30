@@ -21,7 +21,7 @@ class PasswordRequest(ApiModel):
 class AuthState(ApiModel):
     authenticated: bool
     needs_setup: bool = False
-    ai_button_visible: bool = True
+    ai_button_visible: bool = False
 
 
 def _build_state(authenticated: bool, needs_setup: bool = False) -> AuthState:

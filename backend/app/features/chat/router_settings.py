@@ -35,7 +35,7 @@ def read_config() -> ChatConfig:
     record = repository.load()
     return ChatConfig(
         has_api_key=bool(record.get("api_key")),
-        ai_button_visible=record.get("ai_button_visible", True),
+        ai_button_visible=record.get("ai_button_visible", False),
     )
 
 

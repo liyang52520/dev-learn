@@ -24,7 +24,8 @@ def _path() -> Path:
 
 
 def _default() -> dict[str, Any]:
-    return {"api_key": "", "ai_button_visible": True}
+    # AI 入口默认关闭：不想用的人不必看到悬浮按钮。
+    return {"api_key": "", "ai_button_visible": False}
 
 
 def _read() -> dict[str, Any]:
@@ -46,7 +47,7 @@ def _read() -> dict[str, Any]:
         record["api_key"] = ""
     visible = record.get("ai_button_visible")
     if not isinstance(visible, bool):
-        record["ai_button_visible"] = True
+        record["ai_button_visible"] = False
     return record
 
 
@@ -62,7 +63,7 @@ def has_api_key() -> bool:
 
 
 def ai_button_visible() -> bool:
-    value = _read().get("ai_button_visible", True)
+    value = _read().get("ai_button_visible", False)
     return bool(value)
 
 

@@ -15,7 +15,6 @@ export function ChatConfigForm() {
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
-    setFeedback(null)
     try {
       const config = await fetchChatConfig()
       setState({ hasKey: config.hasApiKey, visible: config.aiButtonVisible })
@@ -40,7 +39,7 @@ export function ChatConfigForm() {
       if (apiKey) {
         payload.apiKey = apiKey
       } else if (keyInput === '' && state.hasKey) {
-        if (!window.confirm('输入框已清空，保存后会删除当前 API Key。确定？')) {
+        if (!window.confirm('输入框已清空，保存后会删除当前 API Key。确定删除？')) {
           setBusy(false)
           return
         }
@@ -60,52 +59,66 @@ export function ChatConfigForm() {
   const { hasKey, visible } = state
 
   return (
-    <div className="study-admin-section">
-      <div className="study-admin-card">
-        <h3>DeepSeek API Key</h3>
-        <p className="study-admin-hint">
-          从 DeepSeek 控制台创建后复制过来。Key 只存在服务端，前端永远看不到。
-          {hasKey
-            ? ' 当前已保存，环境变量 DEEPSEEK_API_KEY 若有值则以环境变量为准。'
-            : ' 当前未保存。'}
+    <div className="chat-admin">
+      <section className="chat-admin-card">
+        <div className="chat-admin-card-head">
+          <h2>DeepSeek API Key</h2>
+          <p>
+            在 DeepSeek 控制台创建后填入，只保存在服务端。若已配置 <code>DEEPSEEK_API_KEY</code>{' '}
+            环境变量，则以环境变量为准。
+          </p>
+        </div>
+        <div className="chat-admin-label-row">
+          <span className="chat-admin-label">API Key</span>
+          <span className={hasKey ? 'chat-admin-badge is-ok' : 'chat-admin-badge'}>
+            {hasKey ? '已配置' : '未配置'}
+          </span>
+        </div>
+        <input
+          className="chat-admin-input"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={hasKey ? '留空保持不变，或输入新 Key 替换' : 'sk-...'}
+          value={keyInput}
+          onChange={(event) => setKeyInput(event.target.value)}
+        />
+        <p className="chat-admin-help">
+          出于安全考虑，已保存的 Key 不会回显。保存后写入服务端，浏览器永远拿不到原文。
         </p>
-        {hasKey && <p className="study-admin-hint" style={{ color: 'var(--accent-ok)' }}>✓ 已配置</p>}
-        <label>
-          <span>{hasKey ? '更新 API Key（留空则不变）' : '填入 API Key'}</span>
-          <input
-            type="password"
-            autoComplete="off"
-            placeholder={hasKey ? '输入新的 Key 以替换…' : 'sk-… 或留空保持不变'}
-            value={keyInput}
-            onChange={(event) => setKeyInput(event.target.value)}
-          />
-        </label>
-      </div>
+      </section>
 
-      <div className="study-admin-card">
-        <h3>AI 入口可见性</h3>
-        <p className="study-admin-hint">
-          关闭后，顶部导航的「AI 对话」按钮、页面右下角的悬浮按钮都不会显示；
-          但直接输入 URL 仍然可以访问 /chat。
-        </p>
-        <label className="toggle-row">
-          <span>在导航与悬浮窗中显示 AI 入口</span>
+      <section className="chat-admin-card">
+        <div className="chat-admin-card-head">
+          <h2>AI 入口</h2>
+          <p>
+            控制顶部导航的「AI 对话」按钮和页面右下角的悬浮按钮。关闭后直接访问
+            <code>/chat</code> 仍然可用。
+          </p>
+        </div>
+        <div className="chat-admin-switch-row">
+          <div>
+            <span className="chat-admin-label">在页面中显示 AI 入口</span>
+            <p className="chat-admin-help">默认关闭，仅需要时开启。</p>
+          </div>
           <button
             type="button"
             role="switch"
             aria-checked={visible}
-            className={visible ? 'toggle on' : 'toggle off'}
+            aria-label="在页面中显示 AI 入口"
+            className="chat-switch"
             onClick={() => setState({ ...state, visible: !visible })}
           >
-            <span className="toggle-track" aria-hidden="true" />
-            <span className="toggle-thumb" aria-hidden="true" />
+            <span className="chat-switch-thumb" aria-hidden="true" />
           </button>
-        </label>
-      </div>
+        </div>
+      </section>
 
-      <button type="button" className="admin-button primary" disabled={busy} onClick={() => void save()}>
-        保存
-      </button>
+      <div className="chat-admin-actions">
+        <button type="button" className="admin-button primary" disabled={busy} onClick={() => void save()}>
+          {busy ? '保存中…' : '保存'}
+        </button>
+      </div>
 
       <AdminToast notice={feedback} onClose={() => setFeedback(null)} />
     </div>

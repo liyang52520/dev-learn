@@ -115,7 +115,7 @@ export function Header() {
             <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
               学习
             </Link>
-            {authState?.aiButtonVisible !== false && (
+            {authState?.aiButtonVisible === true && (
               <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
                 AI 对话
               </Link>

@@ -31,8 +31,8 @@ export function SiteLayout() {
         </Suspense>
       </main>
       <Footer />
-      {/* AI 入口关闭时不挂载 ChatOverlay，避免加载 chat 模块首屏包 */}
-      {authState?.aiButtonVisible !== false && (
+      {/* AI 入口默认关闭：只有后台明确开启才挂载 ChatOverlay */}
+      {authState?.aiButtonVisible === true && (
         <Suspense fallback={null}>
           <ChatOverlay />
         </Suspense>

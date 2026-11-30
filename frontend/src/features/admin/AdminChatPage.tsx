@@ -16,10 +16,7 @@ export default function AdminChatPage() {
           <div>
             <p className="admin-kicker">AI CHAT</p>
             <h1>AI 对话设置</h1>
-            <p className="admin-lede">
-              API Key 保存在服务端，浏览器不接触。Key 可以写在 <code>DEEPSEEK_API_KEY</code>{' '}
-              环境变量里（优先级更高），也可以在下面填入；两边都空时发送消息会提示 503。
-            </p>
+            <p className="admin-lede">配置 DeepSeek API Key，并决定站内是否显示 AI 对话入口。</p>
           </div>
         </div>
         <ChatConfigForm />

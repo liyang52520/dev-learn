@@ -924,7 +924,7 @@ export interface components {
             needsSetup: boolean;
             /**
              * Aibuttonvisible
-             * @default true
+             * @default false
              */
             aiButtonVisible: boolean;
         };
