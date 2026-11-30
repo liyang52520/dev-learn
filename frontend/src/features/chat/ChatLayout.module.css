@@ -8,6 +8,6 @@
 .body {
   position: relative;
   flex: 1;
-  height: calc(100dvh - 68px);
+  height: calc(100dvh - 58px);
   min-height: 0;
 }

@@ -3,14 +3,14 @@
 .study-page {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr) 356px;
-  min-height: calc(100vh - 68px);
+  min-height: calc(100vh - 58px);
   align-items: start;
 }
 
 .study-sidebar {
   position: sticky;
-  top: 68px;
-  height: calc(100vh - 68px);
+  top: 58px;
+  height: calc(100vh - 58px);
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--line);

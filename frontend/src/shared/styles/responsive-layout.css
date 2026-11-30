@@ -163,8 +163,8 @@
   }
 
   .nav-link {
-    padding: 7px 11px;
-    font-size: 13.5px;
+    padding: 6px 10px;
+    font-size: 12.5px;
   }
 
   .search-trigger span,
@@ -173,7 +173,7 @@
   }
 
   .search-trigger {
-    width: 35px;
+    width: 32px;
     justify-content: center;
     padding: 0;
   }
@@ -274,7 +274,7 @@
   }
 
   .nav-link {
-    padding: 7px 9px;
+    padding: 6px 8px;
     white-space: nowrap;
   }
 
