@@ -18,7 +18,7 @@ export const ChatOverlay = ({ scopeKey }: { scopeKey?: string } = {}) => {
 
   return (
     <>
-      <ChatContextBridge />
+      <ChatContextBridge scopeKey={scopeKey} />
       <ChatDock defaultVisible={data?.aiButtonVisible === true} scopeKey={scopeKey} />
     </>
   )

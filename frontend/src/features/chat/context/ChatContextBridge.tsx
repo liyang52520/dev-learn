@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { addDraftFiles } from '../services/chat/drafts'
 import { fetchPageImage } from '../services/imageContext'
@@ -34,9 +35,16 @@ const Spark = () => (
  * 页面内容选区与图片上的「问 AI」入口。
  * 只捕获正文区域；输入框、按钮和对话窗内部的选区保持原生行为。
  */
-export const ChatContextBridge = () => {
+export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
+  const location = useLocation()
   const [textAction, setTextAction] = useState<TextAction | null>(null)
   const [imageAction, setImageAction] = useState<ImageAction | null>(null)
+
+  // 换页或同页换内容（如复习页换题）后，上一次的选区和悬浮「问 AI」都已失效
+  useEffect(() => {
+    setTextAction(null)
+    setImageAction(null)
+  }, [location.key, scopeKey])
 
   useEffect(() => {
     const clear = () => {
