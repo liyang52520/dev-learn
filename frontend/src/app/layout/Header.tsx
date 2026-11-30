@@ -149,7 +149,13 @@ export function Header() {
                   <Link role="menuitem" to="/admin" onClick={() => setMenuOpen(false)}>
                     设置
                   </Link>
-                  <a role="menuitem" href={DISGUISE_HREF} onClick={() => setMenuOpen(false)}>
+                  <a
+                    role="menuitem"
+                    href={DISGUISE_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     伪装学习页
                   </a>
                   <div className="account-menu-sep" />

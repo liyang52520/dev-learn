@@ -1271,7 +1271,7 @@
     shareBtn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      window.location.href = BASE + 'review';
+      window.open(BASE + 'review', '_blank', 'noopener');
     });
   }
 
