@@ -108,7 +108,7 @@ export function Header() {
             </Link>
             {/* 顶部导航始终保留 AI 入口；后台开关只控制页面内的悬浮按钮 */}
             <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
-              AI 对话
+              AI
             </Link>
           </nav>
 
@@ -147,13 +147,7 @@ export function Header() {
                 <div className="account-menu" role="menu">
                   <p className="account-menu-label">站点管理</p>
                   <Link role="menuitem" to="/admin" onClick={() => setMenuOpen(false)}>
-                    内容后台
-                  </Link>
-                  <Link role="menuitem" to="/admin/study" onClick={() => setMenuOpen(false)}>
-                    学习设置
-                  </Link>
-                  <Link role="menuitem" to="/admin/backup" onClick={() => setMenuOpen(false)}>
-                    数据备份
+                    设置
                   </Link>
                   <a role="menuitem" href={DISGUISE_HREF} onClick={() => setMenuOpen(false)}>
                     伪装学习页
