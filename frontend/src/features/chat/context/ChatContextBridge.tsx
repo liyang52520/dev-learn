@@ -170,12 +170,15 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
     if (!textAction) {
       return
     }
-    void pushContext({
-      kind: 'text',
-      title: textAction.title,
-      text: textAction.text,
-      url: textAction.url,
-    })
+    void pushContext(
+      {
+        kind: 'text',
+        title: textAction.title,
+        text: textAction.text,
+        url: textAction.url,
+      },
+      scopeKey
+    )
     setTextAction(null)
     window.getSelection()?.removeAllRanges()
   }
@@ -188,24 +191,30 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
     setImageAction(null)
     try {
       const file = await fetchPageImage(action.src, action.alt)
-      const target = await resolveContextTarget()
+      const target = await resolveContextTarget(scopeKey)
       const error = addDraftFiles(target, [file])
       if (error) {
-        void pushContext({
+        void pushContext(
+          {
+            kind: 'image',
+            title: action.alt,
+            text: `图片地址：${action.src}`,
+            url: action.src,
+          },
+          scopeKey
+        )
+      }
+      useDock.getState().openDock()
+    } catch {
+      void pushContext(
+        {
           kind: 'image',
           title: action.alt,
           text: `图片地址：${action.src}`,
           url: action.src,
-        })
-      }
-      useDock.getState().openDock()
-    } catch {
-      void pushContext({
-        kind: 'image',
-        title: action.alt,
-        text: `图片地址：${action.src}`,
-        url: action.src,
-      })
+        },
+        scopeKey
+      )
     }
   }
 
