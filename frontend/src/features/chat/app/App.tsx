@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslate } from '../i18n/index'
 import { useSettings } from '../services/settings'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport'
@@ -22,6 +22,7 @@ import { stopReadAloud } from '../services/speech/readAloud'
 import { CollapsedSider } from '../components/sider/CollapsedSider'
 import { closeMobileSider } from '../components/sider/mobileSiderState'
 import { MobileSider, Sider } from '../components/sider/Sider'
+import { SessionSearchDialog } from '../components/sider/SessionSearchDialog'
 import styles from './App.module.css'
 
 export const App = () => {
@@ -47,6 +48,7 @@ export const App = () => {
     state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
   )
   const activeId = useChatStore((state) => state.activeId)
+  const [sessionSearchOpen, setSessionSearchOpen] = useState(false)
 
   usePreventPageScroll(isMobile)
 
@@ -65,6 +67,19 @@ export const App = () => {
   // 移动端选中会话、切换布局后收起抽屉
   useEffect(closeMobileSider, [activeId, isMobile])
 
+  // /chat 下的 ⌘K / Ctrl+K 用于会话搜索；顶栏在聊天路由不再抢占该组合键
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') {
+        return
+      }
+      event.preventDefault()
+      setSessionSearchOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   useEffect(() => {
     void initChat()
   }, [])
@@ -72,7 +87,11 @@ export const App = () => {
   return (
     <>
       <div ref={frameRef} className={styles.frame}>
-        {isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />}
+        {isMobile ? (
+          <MobileSider onSearch={() => setSessionSearchOpen(true)} />
+        ) : siderCollapsed ? null : (
+          <Sider onSearch={() => setSessionSearchOpen(true)} />
+        )}
         <main className={styles.main}>
           {saveError ? (
             <div className={styles.saveError} role="alert">
@@ -129,6 +148,10 @@ export const App = () => {
         <SearchPanel />
       </div>
       <Toast />
+      <SessionSearchDialog
+        open={sessionSearchOpen}
+        onClose={() => setSessionSearchOpen(false)}
+      />
     </>
   )
 }

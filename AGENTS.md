@@ -99,7 +99,7 @@ dev-learn/
 │   │   └── check_structure.py      # 结构规则检查
 ├── frontend/
 │   ├── public/images/              # 头像、站点图标等固定资源
-│   ├── public/disguise/            # 伪装学习页（DeepSeek 复刻静态页，构建时原样复制）
+│   ├── disguise/                   # 伪装学习页（独立 Vite 入口；DeepSeek 复刻 DOM/CSS + 拆分的 ES 模块）
 │   ├── src/
 │   │   ├── app/                    # App.tsx 路由表、providers、layout、404
 │   │   ├── features/               # posts / blog / study / search / review / admin / chat
@@ -132,9 +132,12 @@ dev-learn/
 站点是单人使用，**除 `/admin/login` 外所有页面都要登录**：未登录访问任意路由会跳 `/admin/login`，
 登录后回到原地址；顶部栏右侧的设置按钮可进入后台各页或退出登录。
 
-`/disguise/` 是独立于 React 的伪装学习页：`frontend/public/disguise/` 里的 DeepSeek 复刻静态页
-（真实页面 DOM/CSS + 自写 `app.js`、`chat.js`、`data.js`），构建时原样复制到 `dist/disguise`，由 `serving.py`
-以 `StaticFiles(html=True)` 挂载，因此生产刷新仍停留在该页。左侧只有两类会话：不落 `/chat` 存储的
+`/disguise/` 是独立于 React 的伪装学习页：`frontend/disguise/` 是独立的 Vite 入口，保留 DeepSeek 复刻页的
+真实 DOM/CSS，脚本按功能拆在 `disguise/src/`（侧栏、会话搜索、复习、搜索面板、流式输出、输入区等），
+构建产物落在 `dist/disguise`，由 `serving.py` 以 `StaticFiles(html=True)` 挂载，因此生产刷新仍停留在该页。
+对话内核 `disguise/src/chat-core.js` 直接复用 `/chat` 的协议层：SSE 解析、事件归并、消息分支、上传白名单
+都来自 `features/chat/services`（`sse.ts`、`parseEvent.ts`、`reply.ts`、`branches.ts`、`fileRules.ts`），
+避免两边各写一套；UI 因为要贴官方快照 DOM，不与 React 组件共享。左侧只有两类会话：不落 `/chat` 存储的
 「学习对话」，以及与 `/chat` 共用同一套存储和接口的真实会话；两者按 `updatedAt` 统一倒序，学习对话的
 时间戳记在 `localStorage`，进入页面和在页面内学习时刷新，所以刷新后通常排第一，新建真实会话或继续对话
 后自然排到前面。学习对话保留原有刷题流程：登录后打开会先拉 `/api/review/queue`，附件填入真实到期卡片的
@@ -358,6 +361,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 5. 图片入口只接受页面内 ≥120×80 的图片，按登录态取回后走上传；失败降级为图片地址引用。题目页「追问 AI」把题面与答案作为引用送入。
 6. 悬浮入口：`ChatOverlay` 始终挂载划词与图片「问 AI」；后台「默认显示 AI 悬浮按钮」只决定右下角按钮是否常驻，关闭时用过「问 AI」之后才出现。悬浮窗属于当前页面：换页自动关闭，并丢弃上一页未发送的文字、附件与引用（已发送内容仍留在会话里）；复习页换一张卡也按换页处理（`ReviewPage` 把 `cardId` 作为 `ChatOverlay` 的 `scopeKey`）；全页与悬浮窗都不再提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
 7. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口与 `/chat` 全页（含 390px）。
+8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
 
 ### 1.12 部署到服务器
 

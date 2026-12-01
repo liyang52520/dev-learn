@@ -6,6 +6,7 @@ import {
   type MessageVersions,
 } from '../../services/chat/branches'
 import { selectMessageVersion } from '../../services/chat/store'
+import { peekScrollTarget, takeScrollTarget } from '../../services/chat/scrollTarget'
 import type { Session } from '../../services/chat/types'
 import { closeSearchPanel } from '../search/searchPanelState'
 import { AssistantMessage } from './AssistantMessage'
@@ -100,6 +101,26 @@ export const MessageList = ({
   }, [session.id, lastMessageId, scrollToBottom])
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
+
+  // 会话搜索点击结果后滚动到命中的消息；找不到元素时保留目标，等会话渲染完成再试
+  useEffect(() => {
+    const messageId = peekScrollTarget(session.id)
+    if (!messageId) {
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      const element = scrollRef.current?.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(messageId)}"]`
+      )
+      if (!element) {
+        return
+      }
+      takeScrollTarget(session.id)
+      stickyRef.current = false
+      element.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [session.id, lastMessageId])
 
   const selectVersion = useCallback(
     (messageId: string, anchorTop: number) => {

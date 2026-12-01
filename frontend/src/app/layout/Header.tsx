@@ -58,6 +58,14 @@ export function Header() {
       const typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
       if (event.key === 'Escape') setSearchOpen(false)
       if (typing) return
+      // 聊天页把 ⌘K / Ctrl+K 留给会话搜索
+      if (
+        window.location.pathname.startsWith('/chat') &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        return
+      }
       if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
         event.preventDefault()
         setSearchOpen(true)

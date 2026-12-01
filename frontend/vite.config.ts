@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      // public/disguise 是独立静态页；开发服务器不会给目录补 index.html，会落到 SPA 404。
+      // disguise/ 是独立入口；开发服务器不会给目录补 index.html，会落到 SPA 404。
       name: 'disguise-index',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
@@ -45,5 +45,12 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      // 伪装学习页是独立入口，放在 disguise/ 下参与构建，才能复用聊天模块的协议层。
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        disguise: fileURLToPath(new URL('./disguise/index.html', import.meta.url)),
+      },
+    },
   },
 })

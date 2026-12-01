@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index'
-import { IconPanelLeftOutline16, NewChatIcon } from '../base/icons'
+import { IconPanelLeftOutline16, IconSearchOutline16, NewChatIcon } from '../base/icons'
 import { setSiderCollapsed } from '../../services/settings'
 import { groupSessions } from '../../services/chat/sessionGroups'
 import { newChat, removeSession, useChatStore } from '../../services/chat/store'
@@ -15,7 +15,7 @@ import { SessionItem } from './SessionItem'
 import styles from './Sider.module.css'
 
 /** 展开的侧边栏：名称与收起按钮、开启新对话、按时间分组的会话列表、底部设置；移动端放在抽屉里，收起按钮关闭抽屉 */
-export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
+export const Sider = ({ mobile = false, onSearch }: { mobile?: boolean; onSearch: () => void }) => {
   const t = useTranslate()
   const sessions = useChatStore((state) => state.sessions)
   const activeId = useChatStore((state) => state.activeId)
@@ -64,6 +64,13 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
           </span>
           {t('newChat')}
         </button>
+        <IconButton
+          size="m"
+          icon={<IconSearchOutline16 />}
+          tooltip={t('sessionSearchAction')}
+          tooltipPlacement="bottom"
+          onClick={onSearch}
+        />
         <IconButton
           size="m"
           icon={<IconPanelLeftOutline16 />}
@@ -131,7 +138,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 }
 
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
-export const MobileSider = () => {
+export const MobileSider = ({ onSearch }: { onSearch: () => void }) => {
   const open = useMobileSider((state) => state.open)
   if (!open) {
     return null
@@ -140,7 +147,7 @@ export const MobileSider = () => {
     <>
       <div className={styles.drawerMask} onClick={closeMobileSider} />
       <div className={styles.drawer}>
-        <Sider mobile />
+        <Sider mobile onSearch={onSearch} />
       </div>
     </>
   )
