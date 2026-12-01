@@ -110,9 +110,37 @@
 }
 
 .sectionFilter {
+  /* 分组标题右侧的多选入口：24px 圆形按钮，用负外边距保证分组标题高度不变 */
   display: inline-flex;
   align-items: center;
-  opacity: 0.75;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform calc(var(--ds-transition-duration) / 2) var(--ds-ease-in-out);
+
+  &:hover,
+  &:active {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  /* 点击本身没有功能，只保留按下反馈 */
+  &:active {
+    transform: scale(0.9);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
 }
 
 .brand {

@@ -15,6 +15,7 @@ import { Button } from '../base/Button'
 import { IconButton } from '../base/IconButton'
 import { Modal } from '../base/Modal'
 import { showToast } from '../base/toastState'
+import { Tooltip } from '../base/Tooltip'
 import { closeMobileSider, useMobileSider } from './mobileSiderState'
 import { SessionItem } from './SessionItem'
 import styles from './Sider.module.css'
@@ -135,14 +136,20 @@ export const Sider = ({
       )}
       <div className={styles.listWrap}>
         <div className={styles.list}>
-          {groups.map((group) => (
+          {groups.map((group, index) => (
             <div key={group.key} className={styles.section}>
               <div className={styles.sectionHeader}>
                 <span>{group.label}</span>
-                {official ? (
-                  <span className={styles.sectionFilter} aria-hidden>
-                    <GroupFilterIcon />
-                  </span>
+                {official && index === 0 ? (
+                  <Tooltip content={t('multiSelectAction')} placement="bottom">
+                    <button
+                      type="button"
+                      className={styles.sectionFilter}
+                      aria-label={t('multiSelectAction')}
+                    >
+                      <GroupFilterIcon />
+                    </button>
+                  </Tooltip>
                 ) : null}
               </div>
               {group.sessions.map((session) => (

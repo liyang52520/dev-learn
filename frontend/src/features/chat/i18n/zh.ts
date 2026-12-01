@@ -140,6 +140,7 @@ export const zh = {
   sessionSearchLoading: '正在读取会话…',
   sessionSearchEmpty: '没有匹配的会话',
   sessionSearchAction: '搜索会话',
+  multiSelectAction: '多选',
   uploadFile: '上传文件',
   chatInputStopButtonTooltip: '停止生成',
   uploadMaxMBSize: '单个文件大小超过限制（{size}MB），请调整后重试',

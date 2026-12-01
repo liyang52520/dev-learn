@@ -147,6 +147,7 @@ export const en = {
   sessionSearchLoading: 'Loading conversations…',
   sessionSearchEmpty: 'No matching conversations',
   sessionSearchAction: 'Search conversations',
+  multiSelectAction: 'Select multiple',
   uploadFile: 'Upload files',
   chatInputStopButtonTooltip: 'Stop',
   uploadMaxMBSize: 'File exceeds the size limit ({size} MB). Please adjust and try again.',
