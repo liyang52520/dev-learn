@@ -1,4 +1,6 @@
 .layout {
+  /* 站点顶栏高度（58px + 1px 底边），对话区的移动端定位与高度都以它为基准 */
+  --site-header-h: 59px;
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
@@ -8,6 +10,6 @@
 .body {
   position: relative;
   flex: 1;
-  height: calc(100dvh - 58px);
+  height: calc(100dvh - var(--site-header-h));
   min-height: 0;
 }

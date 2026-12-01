@@ -54,9 +54,20 @@
   }
 }
 
-@media not all and (min-width: 768px) {
+/* 悬浮窗宽度固定且很窄，面板始终盖在悬浮窗内，不参与横向排布 */
+.panel.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 700;
+  width: auto;
+  max-width: none;
+  border-left: none;
+}
+
+/* 窄屏与平板：并排会把对话挤成一条窄列，改为覆盖对话区的浮层 */
+@media (max-width: 1180px) {
   .panel {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 700;
     width: auto;

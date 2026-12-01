@@ -312,7 +312,7 @@ export const ChatDock = ({
           )}
         </div>
       </div>
-      <SearchPanel />
+      <SearchPanel overlay />
       <Toast />
       {!isMobile ? (
         <span

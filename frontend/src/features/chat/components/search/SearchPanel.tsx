@@ -5,8 +5,8 @@ import { closeSearchPanel, useSearchPanel } from './searchPanelState'
 import { SourceCard } from './SourceCard'
 import styles from './SearchPanel.module.css'
 
-/** 右侧「搜索结果」面板 */
-export const SearchPanel = () => {
+/** 右侧「搜索结果」面板；`overlay` 用于空间固定的悬浮窗，直接盖在容器上 */
+export const SearchPanel = ({ overlay = false }: { overlay?: boolean } = {}) => {
   const t = useTranslate()
   const entry = useSearchPanel((state) => state.entry)
   const sources = useSearchPanel((state) => state.sources)
@@ -14,7 +14,7 @@ export const SearchPanel = () => {
     return null
   }
   return (
-    <aside className={styles.panel}>
+    <aside className={overlay ? `${styles.panel} ${styles.overlay}` : styles.panel}>
       <div className={styles.header}>
         <div role="heading" className={styles.title}>
           {t('searchResult')}
