@@ -118,7 +118,7 @@ export const SessionSearchDialog = ({ open, onClose }: { open: boolean; onClose:
   return (
     <Modal
       title={t('sessionSearchTitle')}
-      closable
+      hideHeader
       onClose={onClose}
       className={styles.dialog}
       mainClassName={styles.main}
@@ -135,19 +135,22 @@ export const SessionSearchDialog = ({ open, onClose }: { open: boolean; onClose:
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        {query ? (
-          <button
-            type="button"
-            className={styles.clear}
-            aria-label={t('close')}
-            onClick={() => {
+        <span className={styles.divider} aria-hidden="true" />
+        <button
+          type="button"
+          className={styles.clear}
+          aria-label={t('close')}
+          onClick={() => {
+            if (query) {
               setQuery('')
               inputRef.current?.focus()
-            }}
-          >
-            <IconCloseFill14 />
-          </button>
-        ) : null}
+              return
+            }
+            onClose()
+          }}
+        >
+          <IconCloseFill14 />
+        </button>
       </div>
       <div className={styles.results} role="listbox">
         {loading ? (

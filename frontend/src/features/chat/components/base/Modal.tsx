@@ -15,6 +15,7 @@ export const Modal = ({
   children,
   footer,
   closable = false,
+  hideHeader = false,
   className,
   mainClassName,
   onClose,
@@ -24,6 +25,8 @@ export const Modal = ({
   footer?: ReactNode
   /** 标题栏右侧显示关闭按钮 */
   closable?: boolean
+  /** 不显示标题栏，标题只保留给读屏（搜索类弹窗把首行让给输入框） */
+  hideHeader?: boolean
   className?: string
   /** 内容区的 class */
   mainClassName?: string
@@ -61,20 +64,26 @@ export const Modal = ({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className={styles.header}>
-          <div id={titleId} className={styles.title}>
+        {hideHeader ? (
+          <div id={titleId} className={styles.srOnly}>
             {title}
           </div>
-          {closable ? (
-            <IconButton
-              className={styles.close}
-              tone="primary"
-              icon={<IconCloseOutline16 />}
-              aria-label={t('close')}
-              onClick={onClose}
-            />
-          ) : null}
-        </div>
+        ) : (
+          <div className={styles.header}>
+            <div id={titleId} className={styles.title}>
+              {title}
+            </div>
+            {closable ? (
+              <IconButton
+                className={styles.close}
+                tone="primary"
+                icon={<IconCloseOutline16 />}
+                aria-label={t('close')}
+                onClick={onClose}
+              />
+            ) : null}
+          </div>
+        )}
         {children ? <div className={clsx(styles.main, mainClassName)}>{children}</div> : null}
         {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>

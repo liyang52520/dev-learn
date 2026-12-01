@@ -1,6 +1,9 @@
 .dialog.dialog {
-  width: min(560px, calc(100vw - 32px));
-  padding-bottom: 16px;
+  width: min(640px, calc(100vw - 32px));
+  margin-top: 9vh;
+  margin-bottom: auto;
+  padding: 0;
+  overflow: hidden;
 }
 
 .main {
@@ -12,13 +15,17 @@
 .searchBox {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   box-sizing: border-box;
-  height: 40px;
-  padding: 0 10px;
-  border-radius: 12px;
-  background-color: var(--dsw-specific-input-major);
+  height: 64px;
+  padding: 0 18px 0 24px;
   color: var(--dsw-alias-label-tertiary);
+}
+
+.searchBox > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 .input {
@@ -29,7 +36,7 @@
   background: none;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
 }
 
@@ -37,11 +44,21 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.divider {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background-color: var(--dsw-alias-border-l2);
+}
+
 .clear {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: none;
   border-radius: 8px;
   background: none;
@@ -58,9 +75,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: min(60vh, 420px);
-  margin-top: 8px;
+  max-height: min(60vh, 440px);
+  padding: 0 8px 12px;
   overflow-y: auto;
+}
+
+.results:empty {
+  display: none;
 }
 
 .item {
