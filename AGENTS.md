@@ -336,14 +336,14 @@ npm run typecheck && npm run lint && npm run test && npm run build
 
 ### 1.11 AI 对话
 
-`/chat` 是全页对话，站点各页右下角还有悬浮窗；两者共用同一套会话、草稿与模型代理。
+`/chat` 是全页对话，站点各页还有由划词与「追问 AI」打开的悬浮窗；两者共用同一套会话、草稿与模型代理。
 
 | 部分 | 位置 |
 | --- | --- |
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，保留上游结构） |
 | 全页 / 悬浮窗 | `ChatPage.tsx`、`ChatDock.tsx`、`ChatOverlay.tsx` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts` |
-| 后台设置 | `frontend/src/features/admin/AdminChatPage.tsx`（API Key、悬浮入口、朗读/位置、对话数据） |
+| 后台设置 | `frontend/src/features/admin/AdminChatPage.tsx`（API Key、朗读/位置、对话数据） |
 | 后端代理 | `backend/app/features/chat/router_proxy.py` |
 | 会话与附件 | `backend/app/features/chat/storage.py`、`backend/data/chat/` |
 
@@ -354,7 +354,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 3. 会话与附件按 `backend/data/chat/` 落盘并随 dev-anki 仓库同步；单会话 64 MB、单附件 20 MB，超出返回 413。
 4. 划词逻辑：悬浮窗关着时按当前页面找 `originPath` 相同的会话，找到就恢复，没有就新建并记下来源；同页换内容（复习页换卡）时归属键为 `路径#scopeKey`（如 `/review#<cardId>`），不会恢复上一张卡的会话；悬浮窗开着时不切会话，引用直接进当前输入框。永远不自动发送；引用卡片复用附件卡片（`FileCard`）样式，与附件排在同一横向滚动行，点卡片打开原文，当前会话已有内容时行末提供「另起对话」。
 5. 图片入口只接受页面内 ≥120×80 的图片，按登录态取回后走上传；失败降级为图片地址引用。题目页「追问 AI」把题面与答案作为引用送入。
-6. 悬浮入口：`ChatOverlay` 始终挂载划词与图片「问 AI」；后台「默认显示 AI 悬浮按钮」只决定右下角按钮是否常驻，关闭时用过「问 AI」之后才出现。悬浮窗属于当前页面：换页自动关闭，并丢弃上一页未发送的文字、附件与引用（已发送内容仍留在会话里）；复习页换一张卡也按换页处理（`ReviewPage` 把 `cardId` 作为 `ChatOverlay` 的 `scopeKey`）；全页与悬浮窗都不再提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
+6. 悬浮入口：`ChatOverlay` 始终挂载划词与图片「问 AI」，命中后直接打开页面内悬浮窗；站点不提供右下角常驻按钮。悬浮窗属于当前页面：换页自动关闭，并丢弃上一页未发送的文字、附件与引用（已发送内容仍留在会话里）；复习页换一张卡也按换页处理（`ReviewPage` 把 `cardId` 作为 `ChatOverlay` 的 `scopeKey`）；全页与悬浮窗都不提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
 7. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口与 `/chat` 全页（含 390px）。
 8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
 

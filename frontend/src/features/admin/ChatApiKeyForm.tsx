@@ -5,11 +5,9 @@ import { errorMessage } from '@/shared/api/client'
 import { AdminToast, type AdminNotice } from './AdminToast'
 import { fetchChatConfig, saveChatConfig } from './api'
 
-/** DeepSeek API Key：保存按钮只作用于 Key，不改动悬浮按钮开关。 */
+/** DeepSeek API Key：只读写服务端的 Key。 */
 export function ChatApiKeyForm() {
   const [hasKey, setHasKey] = useState(false)
-  // 接口要求同时提交开关值，这里保留读到的原值，保存时原样带回
-  const [aiButtonVisible, setAiButtonVisible] = useState(false)
   const [keyInput, setKeyInput] = useState('')
   const [feedback, setFeedback] = useState<AdminNotice | null>(null)
   const [busy, setBusy] = useState(false)
@@ -18,7 +16,6 @@ export function ChatApiKeyForm() {
     try {
       const config = await fetchChatConfig()
       setHasKey(config.hasApiKey)
-      setAiButtonVisible(config.aiButtonVisible)
     } catch (error) {
       setFeedback({ tone: 'error', text: errorMessage(error) })
     }
@@ -34,7 +31,7 @@ export function ChatApiKeyForm() {
     setFeedback(null)
     try {
       const apiKey = keyInput.trim()
-      const payload: { apiKey?: string; aiButtonVisible: boolean } = { aiButtonVisible }
+      const payload: { apiKey?: string } = {}
       if (apiKey) {
         payload.apiKey = apiKey
       } else if (keyInput === '' && hasKey) {

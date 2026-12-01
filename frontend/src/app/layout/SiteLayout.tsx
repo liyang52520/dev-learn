@@ -20,7 +20,7 @@ export function SiteLayout() {
         </Suspense>
       </main>
       <Footer />
-      {/* 划词与追问入口始终可用；右下角按钮是否常驻由 ChatOverlay 内的后台开关决定 */}
+      {/* 划词与追问入口始终可用，命中后打开页面内悬浮窗 */}
       <Suspense fallback={null}>
         <ChatOverlay />
       </Suspense>

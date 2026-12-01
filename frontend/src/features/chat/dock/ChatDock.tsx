@@ -78,31 +78,17 @@ const ExpandIcon = () => (
   </svg>
 )
 
-const SparkIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M12 3.5l1.9 5.1L19 10.5l-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5Z"
-      fill="currentColor"
-    />
-    <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="currentColor" />
-  </svg>
-)
-
-/** `defaultVisible` 控制是否默认常驻右下角按钮；用过划词/追问后即使未开启也会显示。 */
+/** 页面内的对话浮层：由划词、图片或「追问 AI」打开，没有常驻入口。 */
 export const ChatDock = ({
-  defaultVisible = false,
   scopeKey,
 }: {
-  defaultVisible?: boolean
-  /** 同一路由内换了内容（如复习页换题）时传新值，按换页处理悬浮窗与按钮。 */
+  /** 同一路由内换了内容（如复习页换题）时传新值，按换页处理悬浮窗。 */
   scopeKey?: string
 }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const open = useDock((state) => state.open)
-  const activated = useDock((state) => state.activated)
-  const openDock = useDock((state) => state.openDock)
   const closeDock = useDock((state) => state.closeDock)
   const [rect, setRect] = useState<Rect | null>(null)
   const rectRef = useRef<Rect | null>(null)
@@ -137,12 +123,6 @@ export const ChatDock = ({
     void initChat()
   }, [open])
 
-  useEffect(() => {
-    if (activeId) {
-      localStorage.setItem('chat:last-active', activeId)
-    }
-  }, [activeId])
-
   useEffect(bindChatPersistence, [])
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(closeSearchPanel, [activeId])
@@ -157,7 +137,6 @@ export const ChatDock = ({
     }
     lastScope.current = pageScope
     useDock.getState().closeDock()
-    useDock.getState().resetActivation()
     clearDraft(useChatStore.getState().activeId)
   }, [pageScope])
 
@@ -219,19 +198,6 @@ export const ChatDock = ({
     setDragging(true)
   }
 
-  const openManually = async () => {
-    openDock()
-    const chat = useChatStore.getState()
-    if (chat.activeId !== null) {
-      return
-    }
-    await initChat()
-    const last = localStorage.getItem('chat:last-active')
-    if (last && useChatStore.getState().sessions.some((item) => item.id === last)) {
-      selectSession(last)
-    }
-  }
-
   const expand = () => {
     closeDock()
     navigate('/chat')
@@ -241,23 +207,7 @@ export const ChatDock = ({
     return null
   }
 
-  if (!open) {
-    if (!defaultVisible && !activated) {
-      return null
-    }
-    return (
-      <button
-        className={styles.launcher}
-        type="button"
-        onClick={() => void openManually()}
-        aria-label="打开 AI 对话"
-      >
-        <SparkIcon />
-      </button>
-    )
-  }
-
-  if (!rect) {
+  if (!open || !rect) {
     return null
   }
 

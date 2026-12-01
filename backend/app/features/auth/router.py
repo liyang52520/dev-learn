@@ -9,7 +9,6 @@ from app.core.config import settings
 from app.core.pagination import ApiModel
 from app.core.security import check_origin, verify_token
 from app.features.auth import service
-from app.features.chat import repository as chat_repo
 
 router = APIRouter(prefix="/api/admin/auth", tags=["auth"])
 
@@ -21,15 +20,10 @@ class PasswordRequest(ApiModel):
 class AuthState(ApiModel):
     authenticated: bool
     needs_setup: bool = False
-    ai_button_visible: bool = False
 
 
 def _build_state(authenticated: bool, needs_setup: bool = False) -> AuthState:
-    return AuthState(
-        authenticated=authenticated,
-        needs_setup=needs_setup,
-        ai_button_visible=chat_repo.ai_button_visible(),
-    )
+    return AuthState(authenticated=authenticated, needs_setup=needs_setup)
 
 
 @router.post("/login", response_model=AuthState)

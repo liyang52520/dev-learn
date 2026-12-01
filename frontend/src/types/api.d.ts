@@ -922,11 +922,6 @@ export interface components {
              * @default false
              */
             needsSetup: boolean;
-            /**
-             * Aibuttonvisible
-             * @default false
-             */
-            aiButtonVisible: boolean;
         };
         /**
          * BackupBranch
@@ -1161,21 +1156,16 @@ export interface components {
         ChatConfig: {
             /** Hasapikey */
             hasApiKey: boolean;
-            /** Aibuttonvisible */
-            aiButtonVisible: boolean;
         };
         /**
          * ChatConfigUpdate
          * @description 提交给后端的配置。
          *
          *     - `api_key=None` 表示用户没改 key，保留当前值；空字符串表示清空。
-         *     - `ai_button_visible` 必填。
          */
         ChatConfigUpdate: {
             /** Apikey */
             apiKey?: string | null;
-            /** Aibuttonvisible */
-            aiButtonVisible: boolean;
         };
         /** CreatePostRequest */
         CreatePostRequest: {

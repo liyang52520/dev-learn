@@ -111,7 +111,7 @@ export function Header() {
             <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
               学习
             </Link>
-            {/* 顶部导航始终保留 AI 入口；后台开关只控制页面内的悬浮按钮 */}
+            {/* 顶部导航始终保留 AI 入口；页面内的悬浮窗由划词与「追问 AI」打开 */}
             <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
               AI
             </Link>

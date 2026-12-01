@@ -1,4 +1,4 @@
-"""AI 对话运行时设置：API Key 与 AI 按钮可见性。
+"""AI 对话运行时设置：DeepSeek API Key。
 
 和 `auth/admin.json` 并列放在 `data/auth/chat.json`，不入库密码文件，
 避免改动现有密码读写逻辑。API Key 只存哈希校验用的 key 本身（pbkdf2
@@ -24,8 +24,7 @@ def _path() -> Path:
 
 
 def _default() -> dict[str, Any]:
-    # 页面内 AI 悬浮按钮默认关闭；顶部导航的 AI 入口不受这个开关影响。
-    return {"api_key": "", "ai_button_visible": False}
+    return {"api_key": ""}
 
 
 def _read() -> dict[str, Any]:
@@ -45,9 +44,6 @@ def _read() -> dict[str, Any]:
     api_key = record.get("api_key")
     if not isinstance(api_key, str):
         record["api_key"] = ""
-    visible = record.get("ai_button_visible")
-    if not isinstance(visible, bool):
-        record["ai_button_visible"] = False
     return record
 
 
@@ -62,12 +58,7 @@ def has_api_key() -> bool:
     return bool(value) if isinstance(value, str) else False
 
 
-def ai_button_visible() -> bool:
-    value = _read().get("ai_button_visible", False)
-    return bool(value)
-
-
-def save(api_key: str | None, ai_button_visible: bool) -> None:
+def save(api_key: str | None) -> None:
     """原子写入 chat settings。
 
     `api_key=None` 表示保留原值（后台表单提交时用户没改 key 字段）。
@@ -76,7 +67,6 @@ def save(api_key: str | None, ai_button_visible: bool) -> None:
     current = _read()
     new_record = {
         "api_key": api_key.strip() if api_key is not None else current["api_key"],
-        "ai_button_visible": bool(ai_button_visible),
     }
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)

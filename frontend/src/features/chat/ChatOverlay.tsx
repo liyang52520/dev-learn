@@ -1,8 +1,5 @@
 import { useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
-
-import { fetchMe } from '@/features/admin/api'
 
 import { ChatContextBridge } from './context/ChatContextBridge'
 import { resetContextScope } from './context/contextActions'
@@ -15,19 +12,11 @@ export const ChatOverlay = ({ scopeKey }: { scopeKey?: string } = {}) => {
   useEffect(() => {
     resetContextScope()
   }, [location.key, scopeKey])
-  // 与 AdminGuard 共用登录态缓存；后台开关只决定右下角按钮是否默认常驻
-  const { data } = useQuery({
-    queryKey: ['admin', 'me'],
-    queryFn: fetchMe,
-    staleTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  })
 
   return (
     <>
       <ChatContextBridge scopeKey={scopeKey} resetKey={location.key} />
-      <ChatDock defaultVisible={data?.aiButtonVisible === true} scopeKey={scopeKey} />
+      <ChatDock scopeKey={scopeKey} />
     </>
   )
 }
