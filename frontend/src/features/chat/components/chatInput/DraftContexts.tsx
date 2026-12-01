@@ -1,13 +1,11 @@
 import clsx from 'clsx'
 
-import { useLocation } from 'react-router-dom'
-
 import {
   moveDraftToNewChat,
   removeDraftContext,
   type DraftContext,
 } from '../../services/chat/drafts'
-import { newChat, setPendingOriginPath, useChatStore } from '../../services/chat/store'
+import { newChat, useChatStore } from '../../services/chat/store'
 import { IconCloseFill14, IconEditOutline16, IconPaperclipOutline16 } from '../base/icons'
 import cardStyles from '../files/FileCard.module.css'
 import styles from './ChatInput.module.css'
@@ -22,7 +20,6 @@ export const DraftContexts = ({
   sessionId: string | null
   items: DraftContext[]
 }) => {
-  const location = useLocation()
   const hasMessages = useChatStore((state) => {
     if (sessionId === null) {
       return false
@@ -36,9 +33,7 @@ export const DraftContexts = ({
   }
 
   const escape = () => {
-    const page = location.pathname.startsWith('/chat') ? null : location.pathname
     newChat()
-    setPendingOriginPath(page)
     moveDraftToNewChat(sessionId)
   }
 

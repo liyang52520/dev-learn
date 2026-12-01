@@ -153,8 +153,6 @@ export type Session = {
   messages: Message[]
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
-  /** 从某个页面划词创建的会话，记录页面路径，便于下次从同一页面继续。 */
-  originPath?: string
   /** learning：伪装学习页的本地学习会话，不落盘到对话存储。 */
   kind?: 'learning'
 }
@@ -162,7 +160,7 @@ export type Session = {
 /** 会话列表元数据；消息只在打开会话时加载。 */
 export type SessionSummary = Pick<
   Session,
-  'id' | 'title' | 'createdAt' | 'updatedAt' | 'originPath' | 'kind'
+  'id' | 'title' | 'createdAt' | 'updatedAt' | 'kind'
 >
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
@@ -171,6 +169,5 @@ export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   title: session.title,
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
-  originPath: session.originPath,
   kind: session.kind,
 })

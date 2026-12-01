@@ -33,15 +33,12 @@ def is_valid_id(value: str) -> bool:
 
 
 def summary_of(session: dict[str, Any]) -> dict[str, Any]:
-    summary: dict[str, Any] = {
+    return {
         "id": session["id"],
         "title": session.get("title") if isinstance(session.get("title"), str) else "",
         "createdAt": int(session.get("createdAt") or 0),
         "updatedAt": int(session.get("updatedAt") or 0),
     }
-    if isinstance(session.get("originPath"), str):
-        summary["originPath"] = session["originPath"]
-    return summary
 
 
 def _read_json(target: Path) -> Any:

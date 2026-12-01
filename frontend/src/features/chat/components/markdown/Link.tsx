@@ -45,8 +45,14 @@ export const Link = memo(function Link({
   )
 })
 
-/** Markdown 图片显示为指向图片地址的链接 */
+/** 站内相对路径（如学习答案里的 /study/... 截图）；协议相对地址不算 */
+const isLocalUrl = (url: string) => url.startsWith('/') && !url.startsWith('//')
+
+/** 站内图片直接展示；外部图片显示为指向图片地址的链接 */
 export function ImageAsLink({ node }: { node: Image }) {
+  if (isLocalUrl(node.url)) {
+    return <img src={node.url} alt={node.alt ?? ''} title={node.title ?? ''} loading="lazy" />
+  }
   const url = sanitizeUrl(node.url)
   return (
     <a href={url} title={node.title ?? ''} target="_blank" rel="noreferrer">

@@ -40,13 +40,6 @@ const MODEL: ChatModel = 'deepseek-flash'
 /** 所有生成请求统一携带的助手身份说明 */
 const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 
-/** 从页面划词发起的新对话，发送时把来源页面写进会话，便于下次恢复。 */
-let pendingOriginPath: string | null = null
-
-export const setPendingOriginPath = (path: string | null) => {
-  pendingOriginPath = path
-}
-
 type QuoteLike = { title: string; text: string; url?: string }
 
 const composeQuotes = (text: string, quotes: readonly QuoteLike[]): string => {
@@ -481,7 +474,6 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
 
 export const newChat = () => {
   if (!get().importingHistory) {
-    pendingOriginPath = null
     set({ activeId: null })
     trimSessionCache()
   }
@@ -741,10 +733,8 @@ export const sendMessage = (targetSessionId: string | null) => {
       updatedAt: now,
       messages: [],
       rootMessageId: null,
-      originPath: pendingOriginPath ?? undefined,
     }
     sessionId = session.id
-    pendingOriginPath = null
     touchSession(session.id)
     set((state) => ({
       sessions: [toSessionSummary(session), ...state.sessions],

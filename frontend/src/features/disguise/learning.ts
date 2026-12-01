@@ -14,6 +14,7 @@ import {
   appendLearningNotice,
   patchLearningReply,
   startLearningReply,
+  useChatStore,
 } from '../chat/services/chat/store'
 import type { AssistantMessage, LearningMeta } from '../chat/services/chat/types'
 
@@ -42,6 +43,32 @@ const guardAuth = (error: unknown) => {
 }
 
 const titleOf = (value: ReviewCard) => value.question?.title || value.qid
+
+/**
+ * 选中消息能否问 AI：只有当前这道题的消息可以。
+ * 回答用它自己的 qid 判断；选中的是提问则看紧随其后的学习回答。
+ */
+export const learningQuestionScope = (messageId: string): string | undefined => {
+  const qid = card?.qid
+  if (!qid) {
+    return undefined
+  }
+  const { activeId, sessionCache } = useChatStore.getState()
+  const messages = activeId ? (sessionCache[activeId]?.messages ?? []) : []
+  const index = messages.findIndex((message) => message.id === messageId)
+  const own = messages[index]
+  const answer = messages
+    .slice(index + 1)
+    .find(
+      (message): message is AssistantMessage =>
+        message.role === 'assistant' && Boolean(message.learning?.qid)
+    )
+  const messageQid =
+    own?.role === 'assistant' && own.learning?.qid
+      ? own.learning.qid
+      : answer?.learning?.qid
+  return messageQid === qid ? qid : undefined
+}
 
 const loadQueue = (limit = 5) => {
   queueTask = fetchQueue(limit)
@@ -115,6 +142,18 @@ export const submitLearning = (sessionId: string) => {
       })
       return
     }
+    // 先挂上题目归属，逐字输出期间划词追问也能落到这道题
+    patchLearningReply(sessionId, messageId, {
+      learning: {
+        qid: current.qid,
+        title: titleOf(current),
+        cardId: current.cardId,
+        labels: current.labels,
+        notes: [],
+        rating: null,
+        undoToken: null,
+      },
+    })
     setTyping(true)
     try {
       const answer = await fetchCardAnswer(current.qid)

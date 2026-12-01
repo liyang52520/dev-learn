@@ -1,16 +1,28 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 
 import { addDraftFiles } from '../services/chat/drafts'
 import { fetchPageImage } from '../services/imageContext'
 import { useDock } from '../dock/dockState'
-import { pushContext, resolveContextTarget } from './contextActions'
+import { askContextInPage, pushContext, resolveContextTarget } from './contextActions'
 import styles from './ChatContextBridge.module.css'
 
 const CONTENT_SELECTOR = '.prose, .study-main, .review-panel'
+/** 对话内划词只认消息正文，侧栏、笔记面板和输入框都不参与 */
+const CONVERSATION_SELECTOR = '[data-message-id]'
+const PAGE_BLOCKED_SELECTOR = '.chat-scope, input, textarea, select, [contenteditable="true"]'
+const CONVERSATION_BLOCKED_SELECTOR =
+  'input, textarea, select, [contenteditable="true"], button'
 const MAX_TEXT = 6000
 
-type TextAction = { text: string; title: string; url: string; top: number; left: number }
+type TextAction = {
+  text: string
+  title: string
+  url?: string
+  /** 对话内划词：这条消息对应的页面/题目归属 */
+  scope?: string
+  top: number
+  left: number
+}
 type ImageAction = { src: string; alt: string; top: number; left: number }
 
 const sourceTitle = () => {
@@ -34,9 +46,21 @@ const Spark = () => (
 /**
  * 页面内容选区与图片上的「问 AI」入口。
  * 只捕获正文区域；输入框、按钮和对话窗内部的选区保持原生行为。
+ * conversation 模式用于对话页本身：只捕获消息正文，点击后直接跳转对话而不是打开悬浮窗。
  */
-export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
-  const location = useLocation()
+export const ChatContextBridge = ({
+  scopeKey,
+  resetKey,
+  conversation = false,
+  scopeKeyForMessage,
+}: {
+  scopeKey?: string
+  /** 换页时传入新的 key；无路由环境可省略 */
+  resetKey?: string
+  conversation?: boolean
+  /** 对话内划词：按选中的消息解析归属；返回空表示这条消息不能问 AI */
+  scopeKeyForMessage?: (messageId: string) => string | undefined
+} = {}) => {
   const [textAction, setTextAction] = useState<TextAction | null>(null)
   const [imageAction, setImageAction] = useState<ImageAction | null>(null)
 
@@ -44,9 +68,14 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
   useEffect(() => {
     setTextAction(null)
     setImageAction(null)
-  }, [location.key, scopeKey])
+  }, [resetKey, scopeKey])
 
   useEffect(() => {
+    const contentSelector = conversation ? CONVERSATION_SELECTOR : CONTENT_SELECTOR
+    const blockedSelector = conversation
+      ? CONVERSATION_BLOCKED_SELECTOR
+      : PAGE_BLOCKED_SELECTOR
+
     const clear = () => {
       setTextAction(null)
       setImageAction(null)
@@ -65,14 +94,11 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
       }
       const anchor = selection.anchorNode
       const element = anchor instanceof Element ? anchor : anchor?.parentElement
-      if (
-        !element ||
-        element.closest('.chat-scope, input, textarea, select, [contenteditable="true"]')
-      ) {
+      if (!element || element.closest(blockedSelector)) {
         setTextAction(null)
         return
       }
-      if (!element.closest(CONTENT_SELECTOR)) {
+      if (!element.closest(contentSelector)) {
         setTextAction(null)
         return
       }
@@ -84,10 +110,22 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
       const top =
         rect.bottom + 48 > window.innerHeight ? Math.max(8, rect.top - 40) : rect.bottom + 8
       const left = Math.min(Math.max(rect.left + rect.width / 2, 74), window.innerWidth - 74)
+      let scope: string | undefined
+      if (conversation) {
+        const messageId = element.closest('[data-message-id]')?.getAttribute('data-message-id')
+        scope = messageId ? scopeKeyForMessage?.(messageId) : undefined
+        if (!scope) {
+          setTextAction(null)
+          return
+        }
+      }
       setTextAction({
         text: text.slice(0, MAX_TEXT),
-        title: sourceTitle(),
-        url: `${window.location.pathname}${window.location.search}`,
+        title: conversation ? '对话内容' : sourceTitle(),
+        url: conversation
+          ? undefined
+          : `${window.location.pathname}${window.location.search}`,
+        scope,
         top,
         left,
       })
@@ -103,7 +141,7 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
 
     const onMouseUp = (event: MouseEvent) => {
       const target = event.target as Element | null
-      if (target?.closest('.chat-scope')) {
+      if (!conversation && target?.closest('.chat-scope')) {
         return
       }
       window.setTimeout(updateSelection, 0)
@@ -117,7 +155,7 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
 
     const onMouseOver = (event: MouseEvent) => {
       const target = event.target
-      if (!(target instanceof HTMLImageElement)) {
+      if (conversation || !(target instanceof HTMLImageElement)) {
         return
       }
       if (
@@ -164,21 +202,25 @@ export const ChatContextBridge = ({ scopeKey }: { scopeKey?: string } = {}) => {
       document.removeEventListener('scroll', clear, true)
       window.clearTimeout(timer)
     }
-  }, [])
+  }, [conversation, scopeKeyForMessage])
 
   const askText = () => {
     if (!textAction) {
       return
     }
-    void pushContext(
-      {
-        kind: 'text',
-        title: textAction.title,
-        text: textAction.text,
-        url: textAction.url,
-      },
-      scopeKey
-    )
+    const context = {
+      kind: 'text' as const,
+      title: textAction.title,
+      text: textAction.text,
+      url: textAction.url,
+    }
+    if (conversation) {
+      if (textAction.scope) {
+        void askContextInPage(context, textAction.scope)
+      }
+    } else {
+      void pushContext(context, scopeKey)
+    }
     setTextAction(null)
     window.getSelection()?.removeAllRanges()
   }

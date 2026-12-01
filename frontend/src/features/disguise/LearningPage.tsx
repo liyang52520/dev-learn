@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ChatSurface } from '../chat/ChatSurface'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from '../chat/app/viewport'
+import { ChatContextBridge } from '../chat/context/ChatContextBridge'
 import { CollapsedSider } from '../chat/components/sider/CollapsedSider'
 import { closeMobileSider } from '../chat/components/sider/mobileSiderState'
 import { MobileSider, Sider } from '../chat/components/sider/Sider'
@@ -23,7 +24,7 @@ import {
 } from '../chat/services/chat/store'
 import type { AssistantMessage } from '../chat/services/chat/types'
 import { LearningExtras } from './LearningExtras'
-import { attachCard, submitLearning, useLearningUi } from './learning'
+import { attachCard, learningQuestionScope, submitLearning, useLearningUi } from './learning'
 import { SeedActionBar } from './SeedActionBar'
 import { createLearningSeed } from './seed'
 import styles from './page.module.css'
@@ -51,6 +52,10 @@ export default function LearningPage() {
   )
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
   const typing = useLearningUi((state) => state.typing)
+  // 真实对话的生成状态在会话仓库里；学习会话才用逐字输出标记
+  const chatStreaming = useChatStore((state) =>
+    state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
+  )
   const frameRef = useMobileViewport(isMobile)
   const [searchOpen, setSearchOpen] = useState(false)
 
@@ -116,7 +121,7 @@ export default function LearningPage() {
             ) : session ? (
               <SessionView
                 session={session}
-                streaming={typing}
+                streaming={learning ? typing : chatStreaming}
                 siderCollapsed={siderCollapsed}
                 learning={learning}
                 quickNav
@@ -132,6 +137,10 @@ export default function LearningPage() {
         </main>
         <SearchPanel />
       </div>
+      {/* 学习会话正文划词追问：不开悬浮窗，直接切到归属本页的历史对话或新建对话 */}
+      {learning ? (
+        <ChatContextBridge conversation scopeKeyForMessage={learningQuestionScope} />
+      ) : null}
       <Toast />
       <SessionSearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </ChatSurface>
