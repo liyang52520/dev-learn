@@ -150,7 +150,7 @@ export const Sider = ({
                   key={session.id}
                   session={session}
                   active={session.id === activeId}
-                  hideMenu={session.kind === 'learning'}
+                  inertMenu={session.kind === 'learning'}
                   onDelete={() => setDeleting(session)}
                 />
               ))}

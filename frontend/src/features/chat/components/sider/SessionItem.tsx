@@ -13,13 +13,13 @@ export const SessionItem = memo(function SessionItem({
   session,
   active,
   onDelete,
-  hideMenu = false,
+  inertMenu = false,
 }: {
   session: SessionSummary
   active: boolean
   onDelete: () => void
-  /** 伪装页的学习会话不显示重命名/删除菜单 */
-  hideMenu?: boolean
+  /** 伪装页的学习会话：菜单照常展示，点击不执行重命名/删除 */
+  inertMenu?: boolean
 }) {
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
@@ -59,35 +59,41 @@ export const SessionItem = memo(function SessionItem({
       }}
     >
       <div className={styles.title}>{displayTitle}</div>
-      {hideMenu ? null : (
-        <div className={styles.action} onClick={(event) => event.stopPropagation()}>
-          <Menu
-            options={[
-              {
-                key: 'rename',
-                label: t('sessionItemMenuRenameOption'),
-                icon: <IconEditOutline16 />,
-                onSelect: () => setEditing(true),
+      <div className={styles.action} onClick={(event) => event.stopPropagation()}>
+        <Menu
+          options={[
+            {
+              key: 'rename',
+              label: t('sessionItemMenuRenameOption'),
+              icon: <IconEditOutline16 />,
+              onSelect: () => {
+                if (!inertMenu) {
+                  setEditing(true)
+                }
               },
-              {
-                key: 'delete',
-                label: t('delete'),
-                icon: <IconTrashOutline16 />,
-                danger: true,
-                onSelect: onDelete,
+            },
+            {
+              key: 'delete',
+              label: t('delete'),
+              icon: <IconTrashOutline16 />,
+              danger: true,
+              onSelect: () => {
+                if (!inertMenu) {
+                  onDelete()
+                }
               },
-            ]}
-          >
-            {({ toggle }) => (
-              <IconButton
-                icon={<IconEllipsisOutline16 />}
-                aria-label={t('more')}
-                onClick={toggle}
-              />
-            )}
-          </Menu>
-        </div>
-      )}
+            },
+          ]}
+        >
+          {({ toggle }) => (
+            <IconButton
+              icon={<IconEllipsisOutline16 />}
+              aria-label={t('more')}
+              onClick={toggle}
+            />
+          )}
+        </Menu>
+      </div>
     </div>
   )
 })
