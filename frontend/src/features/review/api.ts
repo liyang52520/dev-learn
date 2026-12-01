@@ -15,8 +15,8 @@ import type {
   UndoResult,
 } from '@/types/models'
 
-export function fetchQueue(): Promise<ReviewQueue> {
-  return apiGet<ReviewQueue>('/api/review/queue', { limit: 1 })
+export function fetchQueue(limit = 1): Promise<ReviewQueue> {
+  return apiGet<ReviewQueue>('/api/review/queue', { limit })
 }
 
 export function fetchStats(): Promise<ReviewStats> {

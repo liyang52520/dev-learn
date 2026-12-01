@@ -1149,6 +1149,8 @@ export interface components {
         CardAnswer: {
             /** Answerhtml */
             answerHtml: string;
+            /** Answermarkdown */
+            answerMarkdown: string;
             /** Notes */
             notes: components["schemas"]["Note"][];
         };
@@ -1455,6 +1457,11 @@ export interface components {
             note: string;
             /** Answer */
             answer: string;
+            /**
+             * Answermarkdown
+             * @default
+             */
+            answerMarkdown: string;
             /** Notes */
             notes: components["schemas"]["Note"][];
             topic: components["schemas"]["TopicSummary"];

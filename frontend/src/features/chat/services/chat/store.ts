@@ -163,7 +163,8 @@ const trimSessionCache = () => {
         id !== state.activeId &&
         !Object.hasOwn(state.streaming, id) &&
         !unsavedSessions.has(id) &&
-        !deletingSessions.has(id)
+        !deletingSessions.has(id) &&
+        getSession(id)?.kind !== 'learning'
     )
     .sort((a, b) => (sessionAccess.get(a) ?? 0) - (sessionAccess.get(b) ?? 0))
   const evicted = new Set(removable.slice(0, ids.length - SESSION_CACHE_LIMIT))
@@ -213,7 +214,8 @@ const updateReply = (sessionId: string, reply: AssistantMessage) =>
 
 const persist = (sessionId: string) => {
   const session = getSession(sessionId)
-  if (session) {
+  // 学习会话只活在当前页面，不写对话存储
+  if (session && session.kind !== 'learning') {
     unsavedSessions.add(sessionId)
     if (deletingSessions.has(sessionId)) {
       return
@@ -494,6 +496,125 @@ export const selectSession = (id: string) => {
   }
 }
 
+/**
+ * 伪装学习页的学习会话：伪装成一条普通对话混在真实会话里，按更新时间一起排序。
+ * 只保留在内存，不写对话存储；标题沿用原先伪装页里的假会话标题。
+ */
+const LEARNING_SESSION_ID = 'learning'
+const LEARNING_TITLE = 'windows怎么安装opencode tui'
+
+export const ensureLearningSession = (seed?: () => Message[]) => {
+  if (get().importingHistory) {
+    return
+  }
+  const now = Date.now()
+  const existing = getSession(LEARNING_SESSION_ID)
+  const session: Session = existing
+    ? {
+        ...existing,
+        updatedAt: now,
+        // 旧版本创建过空的学习会话时补上初始假对话
+        messages: existing.messages.length === 0 && seed ? seed() : existing.messages,
+      }
+    : {
+        id: LEARNING_SESSION_ID,
+        kind: 'learning',
+        title: LEARNING_TITLE,
+        createdAt: now,
+        updatedAt: now,
+        messages: seed ? seed() : [],
+      }
+  touchSession(session.id)
+  set((state) => ({
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    sessions: sortSessions([
+      toSessionSummary(session),
+      ...state.sessions.filter((item) => item.id !== session.id),
+    ]),
+    activeId: session.id,
+  }))
+}
+
+export const isLearningSession = (id: string | null) =>
+  id !== null && getSession(id)?.kind === 'learning'
+
+/** 学习会话发送：追加提问与一条正在生成、可直接写入 Markdown 的回答。 */
+export const startLearningReply = (sessionId: string, text: string): string | null => {
+  const session = getSession(sessionId)
+  if (!session || session.kind !== 'learning' || get().importingHistory) {
+    return null
+  }
+  const now = Date.now()
+  const question: UserMessage = {
+    id: createId(),
+    role: 'user',
+    content: text,
+    userText: text,
+    files: [],
+    createdAt: now,
+  }
+  const reply: AssistantMessage = {
+    id: createId(),
+    role: 'assistant',
+    createdAt: now,
+    model: null,
+    prefix: false,
+    status: 'streaming',
+    blocks: [],
+  }
+  updateSession(sessionId, (current) => ({
+    ...appendBranch(current, getVisibleMessages(current).at(-1)?.id ?? null, [question, reply]),
+    updatedAt: now,
+  }))
+  clearSentDraft(sessionId)
+  return reply.id
+}
+
+/** 更新学习回答：正文按 Markdown 累积，元信息（评分、笔记）单独补丁。 */
+export const patchLearningReply = (
+  sessionId: string,
+  messageId: string,
+  patch: Partial<AssistantMessage> & { text?: string }
+) => {
+  const { text, ...rest } = patch
+  // 逐字输出不刷新会话时间：避免每帧重排侧栏，答题开始时才把学习会话顶到最前。
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) => {
+      if (message.id !== messageId || message.role !== 'assistant') {
+        return message
+      }
+      const next: AssistantMessage = { ...message, ...rest }
+      if (text !== undefined) {
+        next.blocks = [{ type: 'text', text }]
+      }
+      return next
+    }),
+  }))
+}
+
+/** 没有题目或取题失败时，用一条普通 AI 消息把提示留在会话里。 */
+export const appendLearningNotice = (sessionId: string, text: string) => {
+  const session = getSession(sessionId)
+  if (!session || session.kind !== 'learning') {
+    return
+  }
+  const now = Date.now()
+  const notice: AssistantMessage = {
+    id: createId(),
+    role: 'assistant',
+    createdAt: now,
+    model: null,
+    prefix: false,
+    status: 'done',
+    blocks: [{ type: 'text', text }],
+  }
+  updateSession(sessionId, (current) => ({
+    ...appendBranch(current, getVisibleMessages(current).at(-1)?.id ?? null, [notice]),
+    updatedAt: now,
+  }))
+}
+
 export const renameSession = (id: string, title: string) => {
   if (get().importingHistory || deletingSessions.has(id)) {
     return
@@ -532,6 +653,18 @@ const removeSessionData = async (id: string): Promise<boolean> => {
   const epoch = historyEpoch
   deletingSessions.add(id)
   try {
+    if (getSession(id)?.kind === 'learning') {
+      // 学习会话只清内存，下次进入伪装页会重新创建
+      sessionAccess.delete(id)
+      clearDraft(id)
+      set((state) => ({
+        sessionCache: Object.fromEntries(
+          Object.entries(state.sessionCache).filter(([key]) => key !== id)
+        ),
+        activeId: state.activeId === id ? null : state.activeId,
+      }))
+      return true
+    }
     getStreamController(id)?.abort()
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
@@ -694,7 +827,7 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     return false
   }
   const session = getSession(sessionId)
-  if (!session || getStreamController(sessionId)) {
+  if (!session || session.kind === 'learning' || getStreamController(sessionId)) {
     return false
   }
   const path = getVisibleMessages(session)

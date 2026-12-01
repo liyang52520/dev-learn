@@ -114,7 +114,11 @@ def card_action(payload: CardActionPayload) -> CardActionResult:
 def card_answer(qid: str) -> CardAnswer:
     topic_id, _, question_id = qid.partition("/")
     detail = study_service.get_question(topic_id, question_id)
-    return CardAnswer(answer_html=detail.answer, notes=detail.notes)
+    return CardAnswer(
+        answer_html=detail.answer,
+        answer_markdown=detail.answer_markdown,
+        notes=detail.notes,
+    )
 
 
 def _marks(ids: list[int]) -> str:

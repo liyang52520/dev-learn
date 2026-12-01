@@ -75,6 +75,7 @@ class QuestionDetail(ApiModel):
     summary: list[str]
     note: str
     answer: str
+    answer_markdown: str = ""
     notes: list[Note]
     topic: TopicSummary
     prev: QuestionNav | None = None

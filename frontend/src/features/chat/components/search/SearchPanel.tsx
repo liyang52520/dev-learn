@@ -10,6 +10,7 @@ export const SearchPanel = ({ overlay = false }: { overlay?: boolean } = {}) => 
   const t = useTranslate()
   const entry = useSearchPanel((state) => state.entry)
   const sources = useSearchPanel((state) => state.sources)
+  const content = useSearchPanel((state) => state.content)
   if (!entry) {
     return null
   }
@@ -26,9 +27,10 @@ export const SearchPanel = ({ overlay = false }: { overlay?: boolean } = {}) => 
         />
       </div>
       <div className={styles.content}>
-        {sources.map((source) => (
-          <SourceCard key={source.url} source={source} className={styles.item} />
-        ))}
+        {content ??
+          sources.map((source) => (
+            <SourceCard key={source.url} source={source} className={styles.item} />
+          ))}
       </div>
     </aside>
   )

@@ -99,10 +99,10 @@ dev-learn/
 │   │   └── check_structure.py      # 结构规则检查
 ├── frontend/
 │   ├── public/images/              # 头像、站点图标等固定资源
-│   ├── disguise/                   # 伪装学习页（独立 Vite 入口；DeepSeek 复刻 DOM/CSS + 拆分的 ES 模块）
+│   ├── disguise/                   # 伪装学习页的独立 Vite 入口（页面代码在 src/features/disguise/）
 │   ├── src/
 │   │   ├── app/                    # App.tsx 路由表、providers、layout、404
-│   │   ├── features/               # posts / blog / study / search / review / admin / chat
+│   │   ├── features/               # posts / blog / study / search / review / admin / chat / disguise
 │   │   ├── shared/                 # api/client、通用组件、hooks、styles
 │   │   └── types/                  # api.d.ts（OpenAPI 生成）、models.ts（别名）
 │   ├── vite.config.ts
@@ -132,33 +132,28 @@ dev-learn/
 站点是单人使用，**除 `/admin/login` 外所有页面都要登录**：未登录访问任意路由会跳 `/admin/login`，
 登录后回到原地址；顶部栏右侧的设置按钮可进入后台各页或退出登录。
 
-`/disguise/` 是独立于 React 的伪装学习页：`frontend/disguise/` 是独立的 Vite 入口，保留 DeepSeek 复刻页的
-真实 DOM/CSS，脚本按功能拆在 `disguise/src/`（侧栏、会话搜索、复习、搜索面板、流式输出、输入区等），
-构建产物落在 `dist/disguise`，由 `serving.py` 以 `StaticFiles(html=True)` 挂载，因此生产刷新仍停留在该页。
-对话内核 `disguise/src/chat-core.js` 直接复用 `/chat` 的协议层：SSE 解析、事件归并、消息分支、上传白名单
-都来自 `features/chat/services`（`sse.ts`、`parseEvent.ts`、`reply.ts`、`branches.ts`、`fileRules.ts`），
-避免两边各写一套；UI 因为要贴官方快照 DOM，不与 React 组件共享。左侧只有两类会话：不落 `/chat` 存储的
-「学习对话」，以及与 `/chat` 共用同一套存储和接口的真实会话；两者按 `updatedAt` 统一倒序，学习对话的
-时间戳记在 `localStorage`，进入页面和在页面内学习时刷新，所以刷新后通常排第一，新建真实会话或继续对话
-后自然排到前面。学习对话保留原有刷题流程：登录后打开会先拉 `/api/review/queue`，附件填入真实到期卡片的
-题面，发送时取 `/api/review/card-answer` 渲染答案，四个评分按钮提交 `/api/review/answer`（写入 Anki）
-并自动换到下一张卡；评分后按钮保留选中态、附件才能切下一张。学习答案支持划词「问 AI」：按
-`originPath = /disguise#<qid>` 找已有会话，没有就新建，选中文字作为引用放进输入框且不自动发送。
+`/disguise/` 是伪装学习页：`frontend/disguise/` 只是独立 Vite 入口（最小 `index.html` + `src/main.tsx`），
+页面本身由 `frontend/src/features/disguise/` 渲染，**直接复用 `/chat` 的 React 组件与样式**
+（`Sider`、`SessionView`、`MessageList`、`ChatInput`、`AssistantMessage`、`SearchPanel`、`Markdown`），
+构建产物落在 `dist/disguise`，由 `serving.py` 以 `StaticFiles(html=True)` 挂载，生产刷新仍停留在该页。
+左侧只有两类会话，但外观完全一致：学习会话伪装成一条普通对话混在真实会话列表里（`Session.kind = 'learning'`，
+标题固定为 `windows怎么安装opencode tui`，初始带两轮关于安装 opencode 的假问答，不显示重命名/删除菜单），
+只活在当前页面内存、不写 `/chat` 存储；
+它与真实会话一起按 `updatedAt` 排序，进入页面时刷新时间为最新所以排在最前，新建真实对话或继续真实对话后
+自然下沉，在学习会话里发送/答题又会回到顶部。其余会话是与 `/chat` 共用同一套存储和接口的真实会话。
+侧栏在伪装页使用官方布局：DeepSeek 字标 + 搜索/收起按钮同一行，下方整行「开启新对话」，分组标题右侧带筛选图标。
+学习会话里同一个输入框只是换了按钮语义：附件按钮拉 `/api/review/queue` 把到期题面填进输入框；发送时取
+`/api/review/card-answer` 的 `answerMarkdown`，按对话 Markdown 的样式逐字输出；答案下方沿用官方回答栏的
+六个图标（前四个是忘记/模糊/记得/简单，悬停显示「忘记 · 下次 N 天」，第五个撤销、第六个编辑这道题），
+评分写 `/api/review/answer`（写入 Anki），撤销走 `/api/review/undo`（一次评分一个撤销凭证），编辑在新标签
+打开题库后台；评分成功的 `next` 自动成为下一张卡。题目有笔记时显示「N 个网页」胶囊（胶囊上是伪造的
+站点图标），点击在右侧「搜索结果」面板里渲染截图或 Markdown 笔记（`/api/review/card-answer` 的 `notes`）：
+每条结果带伪造的站点图标、站点名、日期与编号，默认收起只显示两行摘要，点击标题展开，且同时只展开一条。
 其他会话是真实对话，支持多轮、SSE 流式、历史加载、新建/切换/重命名/删除、附件上传、停止生成、
-重新生成、复制与消息版本切换，标题由服务端自动生成；思考过程、联网搜索与网页引用按官方样式展示
-（可折叠的「已思考（用时 N 秒）」、搜索/浏览步骤、正文引用角标，回答末尾「N 个网页」打开右侧来源面板），
-它们与 `/chat` 双向可见，学习对话本身不会出现在 `/chat`。新对话页中央显示鲸鱼 logo 与
-「你好，我能帮什么忙吗？」，右上角不出现分享按钮；真实会话的分享按钮置灰且不响应，只有学习对话的分享
-会回到 `/review`。侧栏搜索按钮或 `⌘K` 打开会话搜索弹窗，按标题与消息正文检索，结果按时间倒序，
-点击回到对应会话并定位到消息。答案渲染完若该题有笔记，下方会出现官方引用胶囊「N 个网页」（随机站点图标），
-点击在右侧展开「搜索结果」侧栏（截图或 Markdown，接口为 `/api/review/card-answer` 的 `notes`）：
-宽屏把聊天区挤窄、侧栏紧贴右侧，<1024 与移动端改为底部弹层；宽屏只在点关闭按钮、再点入口胶囊、
-切换对话或按 Esc 时收起（点聊天区不收起，避免误触），窄屏点遮罩收起；宽屏点笔记截图可放大查看，
-点击任意处或 Esc 收起大图，条目不做跳转。
+重新生成、复制与消息版本切换，标题由服务端自动生成；思考过程、联网搜索与网页引用按官方样式展示，
+它们与 `/chat` 双向可见，学习对话本身不会出现在 `/chat`。侧栏搜索按钮或 `⌘K` 打开会话搜索弹窗。
 接口返回 401（未登录或登录态过期）时会整页跳到 `/admin/login?redirect=<当前伪装页地址>`，
-登录成功后直接回到伪装学习页；点附件等交互前会先查一次 `/api/admin/auth/me`，会话中途过期也会立刻跳转。
-正常页面不再用 `data.js` 的本地题目兜底（它只供 `?selftest=1` 自测使用），取不到题目时只提示稍后重试。
-点顶部分享按钮退出伪装回到 `/review`（仅学习对话生效）；站点不再提供伪装学习页入口，需直接访问 `/disguise/`。
+登录成功后直接回到伪装学习页。站点不提供伪装学习页入口，需直接访问 `/disguise/`；
 该静态路径不受后端登录守卫拦截，但接口仍需要登录态。
 
 后端接口：

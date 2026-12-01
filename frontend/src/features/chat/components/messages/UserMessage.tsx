@@ -27,6 +27,7 @@ export const UserMessage = memo(function UserMessage({
   busy,
   versions,
   onSelectVersion,
+  editInert = false,
 }: {
   sessionId: string
   message: UserMessageType
@@ -37,6 +38,8 @@ export const UserMessage = memo(function UserMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  /** 伪装页：学习会话的编辑按钮保留外观，但点击不进入编辑 */
+  editInert?: boolean
 }) {
   const t = useTranslate()
   const display = message.userText ?? message.content
@@ -158,6 +161,9 @@ export const UserMessage = memo(function UserMessage({
                 tooltipPlacement="bottom"
                 disabled={busy}
                 onClick={() => {
+                  if (editInert) {
+                    return
+                  }
                   setDraft(display)
                   setEditing(true)
                 }}

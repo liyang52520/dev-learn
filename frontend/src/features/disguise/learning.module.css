@@ -1,0 +1,81 @@
+.extras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.sources {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 100px;
+  background-color: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.3s;
+}
+
+.sources:hover,
+.sourcesActive {
+  background-color: var(--dsw-alias-interactive-bg-hover);
+}
+
+.logos {
+  display: flex;
+  margin-right: 6px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -6px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.seedActions {
+  padding: 8px 0 10px;
+}
+
+.icon {
+  display: inline-flex;
+}
+
+.icon :global(svg) {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.rateSelected {
+  color: var(--dsw-alias-brand-primary);
+  background-color: var(--dsw-alias-interactive-bg-hover);
+}
+
+.notice {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-state-error-primary);
+}

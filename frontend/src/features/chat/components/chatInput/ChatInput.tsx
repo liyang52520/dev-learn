@@ -34,13 +34,36 @@ import { Spectrum } from './Spectrum'
 import { useTranslate } from '../../i18n/index'
 import styles from './ChatInput.module.css'
 
+type ChatInputProps = {
+  sessionId: string | null
+  /** 伪装学习页：附件按钮改为抽题，发送改为提交学习答案 */
+  onAttach?: () => void
+  onSend?: () => void
+  /** 学习答案输出中：发送按钮保持禁用，但不显示停止按钮 */
+  busy?: boolean
+}
+
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
-export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: string | null }) {
-  // 切换目标时释放录音、转写和 DOM 状态；文字与附件由草稿服务保留。
-  return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} />
+export const ChatInput = memo(function ChatInput({
+  sessionId,
+  onAttach,
+  onSend,
+  busy,
+}: ChatInputProps) {
+  return (
+    <Input
+      key={sessionId === null ? 'new' : `session:${sessionId}`}
+      sessionId={sessionId}
+      onAttach={onAttach}
+      onSend={onSend}
+      busy={busy}
+    />
+  )
 })
 
-const Input = ({ sessionId }: { sessionId: string | null }) => {
+const Input = ({ sessionId, onAttach, onSend, busy }: ChatInputProps) => {
+  // 附件按钮被替换成抽题时（伪装学习页），语音与思考/搜索只保留外观
+  const inert = onAttach !== undefined
   const t = useTranslate()
   const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
   const { text, attachments, contexts } = draft
@@ -75,7 +98,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   }, [t])
 
   const acceptFiles = (files: File[]) => {
-    if (files.length === 0 || useChatStore.getState().importingHistory) {
+    if (inert || files.length === 0 || useChatStore.getState().importingHistory) {
       return
     }
     const error = addDraftFiles(sessionId, files)
@@ -114,7 +137,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     })
   })
 
-  // 欢迎页导入后会话 ID 不变，不能依赖卸载取消语音；订阅开始事件也覆盖快速完成的导入。
   const cancelVoice = voice.cancel
   useEffect(
     () =>
@@ -126,11 +148,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     [cancelVoice]
   )
 
-  // 移动端录音时用频谱替代输入框内容
   const recording = voice.status === 'recording'
-
-  // 排队、上传中或上传失败的附件都留在输入框，全部上传成功后才能发送
-  const canSend = !importingHistory && !streaming && voice.status === 'idle' && draftReady
+  const canSend =
+    !importingHistory && !streaming && !busy && voice.status === 'idle' && draftReady
 
   const send = () => {
     if (
@@ -138,6 +158,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       voice.status !== 'idle' ||
       !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
     ) {
+      return
+    }
+    if (onSend) {
+      onSend()
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
@@ -150,6 +174,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     } else {
       textareaRef.current?.focus()
     }
+  }
+
+  const toggleVoice = () => {
+    if (inert || (voice.status === 'idle' && useChatStore.getState().importingHistory)) {
+      return
+    }
+    void voice.toggle()
   }
 
   return (
@@ -173,13 +204,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           className={clsx(styles.textarea, recording && isMobile && styles.textareaHidden)}
           placeholder={t('chatInputPlaceholderChat')}
           rows={2}
-          // 移动端不自动聚焦，避免一打开就弹出键盘
           autoFocus={!isMobile}
           disabled={importingHistory}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onMouseDown={(event) => {
-            // 首次点击时手动聚焦，避免 Safari 把整个页面滚到输入框位置。
             if (isMobile && event.button === 0 && document.activeElement !== event.currentTarget) {
               event.preventDefault()
               event.currentTarget.focus({ preventScroll: true })
@@ -205,27 +234,26 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       <div className={styles.functionRow}>
-        {/* 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          <Tooltip content={t('deactivatedThinkTooltip')}>
+          <Tooltip content={inert ? t('thinkingSwitch') : t('deactivatedThinkTooltip')}>
             <button
               type="button"
               className={clsx(styles.toggle, thinking && styles.selected)}
               aria-label={t('thinkingSwitch')}
               aria-pressed={thinking}
-              onClick={() => setThinking(!thinking)}
+              onClick={inert ? undefined : () => setThinking(!thinking)}
             >
               <IconThinkOutline14 />
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          <Tooltip content={t('deactivatedSearchTooltip')}>
+          <Tooltip content={inert ? t('search') : t('deactivatedSearchTooltip')}>
             <button
               type="button"
               className={clsx(styles.toggle, search && styles.selected)}
               aria-label={t('search')}
               aria-pressed={search}
-              onClick={() => setSearch(!search)}
+              onClick={inert ? undefined : () => setSearch(!search)}
             >
               <IconGlobeLanguageOutline14 />
               <span className={styles.toggleLabel}>{t('search')}</span>
@@ -237,14 +265,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             status={voice.status}
             disabled={!voice.available}
             seconds={voice.seconds}
-            onClick={() => {
-              if (
-                voice.status !== 'idle' ||
-                !useChatStore.getState().importingHistory
-              ) {
-                void voice.toggle()
-              }
-            }}
+            onClick={toggleVoice}
           />
           <IconButton
             size="m"
@@ -252,7 +273,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             icon={<IconPaperclipOutline16 />}
             tooltip={t('uploadFile')}
             disabled={importingHistory}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => (onAttach ? onAttach() : fileInputRef.current?.click())}
           />
           <input
             ref={fileInputRef}

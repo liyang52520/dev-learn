@@ -171,6 +171,7 @@ def get_question(topic_id: str, qid: str) -> QuestionDetail:
         summary=question.get("summary", []),
         note=question.get("note", ""),
         answer=answer,
+        answer_markdown=question.get("answer", ""),
         notes=_notes(question),
         topic=_summary(topic),
         prev=nav_of(-1),

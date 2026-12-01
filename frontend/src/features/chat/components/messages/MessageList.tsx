@@ -38,10 +38,15 @@ export const MessageList = ({
   session,
   streaming,
   footer,
+  learning = false,
+  renderExtra,
 }: {
   session: Session
   streaming: boolean
   footer: React.ReactNode
+  /** 学习会话：回答下方渲染评分、撤销与笔记入口 */
+  learning?: boolean
+  renderExtra?: (message: Extract<Message, { role: 'assistant' }>) => React.ReactNode
 }) => {
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -179,6 +184,7 @@ export const MessageList = ({
                   busy={streaming}
                   versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                   onSelectVersion={selectVersion}
+                  editInert={learning}
                 />
               ) : (
                 <AssistantMessage
@@ -190,6 +196,8 @@ export const MessageList = ({
                   busy={streaming}
                   versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                   onSelectVersion={selectVersion}
+                  learning={learning}
+                  extra={renderExtra ? renderExtra(message) : undefined}
                 />
               )
             )}

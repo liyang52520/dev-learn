@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons'
 import { describeReply } from '../../services/chat/describe'
 import { canContinueReply } from '../../services/chat/reply'
@@ -33,6 +33,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy,
   versions,
   onSelectVersion,
+  learning = false,
+  extra,
 }: {
   sessionId: string
   message: AssistantMessageType
@@ -41,6 +43,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  /** 学习会话：正文下方换成评分、撤销、笔记等学习操作 */
+  learning?: boolean
+  extra?: ReactNode
 }) {
   const t = useTranslate()
   const view = useReplyView(message, streaming)
@@ -57,7 +62,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const summaryEntry = `${message.id}-summary`
   return (
     <div className={styles.message} data-message-id={message.id}>
-      {refused ? null : (
+      {refused || learning ? null : (
         <ReplyArea
           message={message}
           view={view}
@@ -111,7 +116,8 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
-      {!streaming && !refused && view.searchResults.length > 0 ? (
+      {extra}
+      {!learning && !streaming && !refused && view.searchResults.length > 0 ? (
         <div
           className={clsx(styles.summary, panelEntry === summaryEntry && styles.summaryActive)}
           onClick={() => toggleSearchPanel(summaryEntry, view.searchResults)}
@@ -125,7 +131,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
-      {streaming ? null : (
+      {streaming || learning ? null : (
         <div className={styles.bottom}>
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>

@@ -67,6 +67,7 @@ class UndoResult(ApiModel):
 
 class CardAnswer(ApiModel):
     answer_html: str
+    answer_markdown: str
     notes: list[Note]
 
 

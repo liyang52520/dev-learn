@@ -104,6 +104,10 @@ export type AssistantMessage = MessageBranch & {
   stopDetails?: StopDetails
   /** 最近一次请求的用量，续写后更新 */
   usage?: MessageUsage
+  /** 学习会话的回答：题目、评分与笔记；普通对话不设置。 */
+  learning?: LearningMeta
+  /** 伪装页预置的假历史回答：保留官方操作栏外观，但没有实际动作。 */
+  seed?: boolean
   error?: {
     /** upload：发送前补传附件失败，请求没有发出 */
     kind: ApiErrorKind | 'upload'
@@ -113,6 +117,29 @@ export type AssistantMessage = MessageBranch & {
     /** 仅 upload：重新上传是否可能成功（网络、限流、服务端繁忙）；过大、格式不支持为 false */
     retryable?: boolean
   }
+}
+
+/** 学习会话里随回答一起返回的笔记：截图或 Markdown，用于「N 个网页」侧栏。 */
+export type LearningNote = {
+  label: string
+  kind: 'images' | 'markdown'
+  files: { file: string; width?: number | null; height?: number | null }[]
+  html: string
+}
+
+/** 学习会话回答的复习状态：评分、撤销凭证与提示都跟着这条回答走。 */
+export type LearningMeta = {
+  qid: string
+  title: string
+  cardId: number | null
+  labels: string[]
+  notes: LearningNote[]
+  rating?: number | null
+  undoToken?: string | null
+  ratingPending?: boolean
+  undoPending?: boolean
+  /** 评分失败、卡片过期等就地提示 */
+  notice?: string
 }
 
 export type Message = UserMessage | AssistantMessage
@@ -128,12 +155,14 @@ export type Session = {
   rootMessageId?: string | null
   /** 从某个页面划词创建的会话，记录页面路径，便于下次从同一页面继续。 */
   originPath?: string
+  /** learning：伪装学习页的本地学习会话，不落盘到对话存储。 */
+  kind?: 'learning'
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
 export type SessionSummary = Pick<
   Session,
-  'id' | 'title' | 'createdAt' | 'updatedAt' | 'originPath'
+  'id' | 'title' | 'createdAt' | 'updatedAt' | 'originPath' | 'kind'
 >
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
@@ -143,4 +172,5 @@ export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   createdAt: session.createdAt,
   updatedAt: session.updatedAt,
   originPath: session.originPath,
+  kind: session.kind,
 })
