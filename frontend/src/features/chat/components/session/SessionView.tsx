@@ -15,6 +15,7 @@ export const SessionView = ({
   siderCollapsed,
   compact = false,
   learning = false,
+  quickNav = false,
   renderExtra,
   onAttach,
   onSend,
@@ -26,6 +27,8 @@ export const SessionView = ({
   compact?: boolean
   /** 学习会话：输入框改为抽题与提交答案，回答下方渲染复习操作 */
   learning?: boolean
+  /** 右侧提问快速跳转（伪装学习页开启） */
+  quickNav?: boolean
   renderExtra?: (message: AssistantMessage) => ReactNode
   onAttach?: () => void
   onSend?: () => void
@@ -49,6 +52,7 @@ export const SessionView = ({
         session={session}
         streaming={streaming}
         learning={learning}
+        quickNav={quickNav}
         renderExtra={renderExtra}
         footer={
           <div className={styles.inputContainer}>

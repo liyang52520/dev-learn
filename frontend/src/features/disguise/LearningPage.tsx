@@ -119,6 +119,7 @@ export default function LearningPage() {
                 streaming={typing}
                 siderCollapsed={siderCollapsed}
                 learning={learning}
+                quickNav
                 renderExtra={learning ? renderExtra : undefined}
                 onAttach={sessionId ? () => attachCard(sessionId) : undefined}
                 onSend={sessionId ? () => submitLearning(sessionId) : undefined}

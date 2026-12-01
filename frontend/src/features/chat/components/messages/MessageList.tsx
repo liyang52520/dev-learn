@@ -10,6 +10,7 @@ import { peekScrollTarget, takeScrollTarget } from '../../services/chat/scrollTa
 import type { Session } from '../../services/chat/types'
 import { closeSearchPanel } from '../search/searchPanelState'
 import { AssistantMessage } from './AssistantMessage'
+import { MessageNav, type MessageNavItem } from './MessageNav'
 import { ScrollToBottomContext } from './scrollContext'
 import { UserMessage } from './UserMessage'
 import type { Message } from '../../services/chat/types'
@@ -39,6 +40,7 @@ export const MessageList = ({
   streaming,
   footer,
   learning = false,
+  quickNav = false,
   renderExtra,
 }: {
   session: Session
@@ -46,6 +48,8 @@ export const MessageList = ({
   footer: React.ReactNode
   /** 学习会话：回答下方渲染评分、撤销与笔记入口 */
   learning?: boolean
+  /** 右侧提问快速跳转：两条以上用户提问时出现 */
+  quickNav?: boolean
   renderExtra?: (message: Extract<Message, { role: 'assistant' }>) => React.ReactNode
 }) => {
   const isMobile = useIsMobile()
@@ -167,6 +171,11 @@ export const MessageList = ({
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
+  const navItems: MessageNavItem[] = messages.flatMap((message) =>
+    message.role === 'user'
+      ? [{ id: message.id, title: (message.userText ?? message.content).trim() }]
+      : []
+  )
   return (
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
@@ -204,6 +213,14 @@ export const MessageList = ({
           </div>
         </div>
         {footer}
+        {quickNav ? (
+          <MessageNav
+            key={session.id}
+            items={navItems}
+            scrollRef={scrollRef}
+            isMobile={isMobile}
+          />
+        ) : null}
       </div>
     </ScrollToBottomContext.Provider>
   )

@@ -28,6 +28,7 @@ export const zh = {
   copyFailed: '复制失败，请长按或选中文本后复制',
   send: '发送',
   editMessage: '编辑消息',
+  jumpToMessage: '跳转到这条提问',
   regenerate: '重新生成',
   continueGenerating: '继续生成',
   topUp: '前往充值',

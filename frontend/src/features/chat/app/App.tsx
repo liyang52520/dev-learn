@@ -139,6 +139,7 @@ export const App = () => {
                 session={session}
                 streaming={streaming}
                 siderCollapsed={siderCollapsed}
+                quickNav
               />
             ) : (
               <Welcome />

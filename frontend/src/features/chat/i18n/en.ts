@@ -32,6 +32,7 @@ export const en = {
   copyFailed: 'Copy failed. Please long-press or select the text to copy.',
   send: 'Send',
   editMessage: 'Edit message',
+  jumpToMessage: 'Jump to this message',
   regenerate: 'Regenerate',
   continueGenerating: 'Continue',
   topUp: 'Top up',
