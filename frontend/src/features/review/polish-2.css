@@ -41,11 +41,6 @@
   color: var(--faint);
 }
 
-/* 中文正文一行 52 字太宽，眼睛回行会丢行；限制到约 42 字 */
-.review-answer {
-  max-width: 42em;
-}
-
 /* 学习入口加载骨架：和成功态同高，避免 stats 回来时整页下移 */
 .review-launcher.is-loading {
   min-height: 96px;
