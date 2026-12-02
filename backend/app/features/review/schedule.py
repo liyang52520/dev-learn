@@ -206,6 +206,7 @@ def answer(card_id: int, rating: int, client_id: str = "") -> dict[str, Any]:
             "token": token,
             "client_id": client_id,
             "card_id": card_id,
+            "states": states,
             "at": time.time(),
         }
         collection.mark_dirty()
@@ -231,11 +232,16 @@ def undo(token: str, client_id: str = "") -> dict[str, Any]:
             )
         record = _active_undo or {}
         card_id = int(record.get("card_id") or 0)
+        states = record.get("states")
         collection.instance().undo()
         _active_undo = None
-        # 只让被撤销的卡重新排队，其他标签页已取到的卡仍然有效。
+        # Anki 的撤销把卡片还原到评分前的调度状态，用评分前的快照重新入表：
+        # 这样撤销后马上重评同一张卡不会因为「不在队列里」被判过期。
         if card_id:
             _pending.pop(card_id, None)
+            if states is not None:
+                now = time.time()
+                _pending[card_id] = (states, now, now + PENDING_TTL)
         collection.mark_dirty()
         return {
             "counts": counts(),

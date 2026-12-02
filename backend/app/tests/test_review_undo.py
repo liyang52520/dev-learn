@@ -82,6 +82,55 @@ def test_new_rating_replaces_the_previous_token(monkeypatch: pytest.MonkeyPatch)
     assert schedule.undo_token("tab-a") == "new"
 
 
+def test_answer_keeps_states_snapshot_for_undo(monkeypatch: pytest.MonkeyPatch):
+    calls: list[object] = []
+    fake = SimpleNamespace(sched=SimpleNamespace(answer_card=calls.append))
+    monkeypatch.setattr(schedule.collection, "instance", lambda: fake)
+    monkeypatch.setattr(
+        schedule,
+        "scheduler_pb2",
+        SimpleNamespace(CardAnswer=lambda **kwargs: kwargs),
+    )
+    monkeypatch.setattr(
+        schedule,
+        "queue_view",
+        lambda limit=1: {
+            "cards": [],
+            "counts": {"new": 0, "learning": 0, "review": 0},
+            "due_total": 0,
+        },
+    )
+    states = SimpleNamespace(
+        current=object(), again=object(), hard=object(), good=object(), easy=object()
+    )
+    schedule._pending = {7: (states, time.time(), time.time() + 60)}
+
+    result = schedule.answer(7, 3, "tab-a")
+
+    assert calls
+    assert schedule._active_undo is not None
+    assert schedule._active_undo["states"] is states
+    assert result["undo_token"] == schedule._active_undo["token"]
+
+
+def test_undo_puts_the_card_back_for_immediate_rerating(monkeypatch: pytest.MonkeyPatch):
+    fake_collection(monkeypatch)
+    states = object()
+    schedule._pending = {}
+    schedule._active_undo = {
+        "token": "tok",
+        "client_id": "tab-a",
+        "card_id": 7,
+        "states": states,
+        "at": time.time(),
+    }
+
+    schedule.undo("tok", "tab-a")
+
+    assert 7 in schedule._pending
+    assert schedule._pending[7][0] is states
+
+
 def test_undo_rejects_other_tab_and_only_drops_that_card(monkeypatch: pytest.MonkeyPatch):
     calls = fake_collection(monkeypatch)
     schedule._pending = {7: (None, 0.0, time.time() + 60), 8: (None, 0.0, time.time() + 60)}

@@ -268,11 +268,6 @@ export const undoRating = async (sessionId: string, message: AssistantMessage) =
   const cardId = meta.cardId ?? undefined
   try {
     await undoAnswer({ token: meta.undoToken, clientId: currentClientId() })
-    patchMeta(sessionId, message, { rating: null, undoToken: null, undoPending: false })
-    const found = await refreshQueue(cardId)
-    if (found) {
-      card = found
-    }
   } catch (error) {
     guardAuth(error)
     const expired = error instanceof ApiError && error.status === 409
@@ -281,6 +276,14 @@ export const undoRating = async (sessionId: string, message: AssistantMessage) =
       undoToken: expired ? null : meta.undoToken,
       notice: expired ? '这次评分已经不能撤销了，原评分保持不变。' : '撤销没有成功，请稍后再试。',
     })
+    return
+  }
+  // 撤销成功后服务端已把这张卡放回待评分表，重评不依赖下面这次刷新。
+  patchMeta(sessionId, message, { rating: null, undoToken: null, undoPending: false })
+  try {
+    card = (await refreshQueue(cardId)) ?? card
+  } catch (error) {
+    guardAuth(error)
   }
 }
 
