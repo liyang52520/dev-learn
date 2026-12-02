@@ -10,6 +10,34 @@ import { toSessionSummary, type AssistantMessage, type Message, type Session, ty
  */
 const LEARNING_SESSION_ID = 'learning'
 const LEARNING_TITLE = 'windows怎么安装opencode tui'
+/** 学习会话只保留最近这么多轮（一轮 = 一次提问 + 对应回答），更早的随新题淘汰，避免长会话拖慢页面。 */
+const LEARNING_MAX_ROUNDS = 10
+
+/** 按用户提问切分轮次，从头裁掉超出的旧轮，并把保留下来的消息重新接成一条线性分支。 */
+const trimLearningRounds = (session: Session): Session => {
+  const path = getVisibleMessages(session)
+  let start = path.length
+  let rounds = 0
+  for (let index = path.length - 1; index >= 0; index -= 1) {
+    if (path[index].role !== 'user') {
+      continue
+    }
+    rounds += 1
+    if (rounds > LEARNING_MAX_ROUNDS) {
+      break
+    }
+    start = index
+  }
+  if (start === 0 || start === path.length) {
+    return session
+  }
+  const messages = path.slice(start).map((message, index, list) => ({
+    ...message,
+    parentId: list[index - 1]?.id ?? null,
+    selectedChildId: list[index + 1]?.id,
+  }))
+  return { ...session, rootMessageId: messages[0]?.id ?? null, messages }
+}
 
 export const ensureLearningSession = (seed?: () => Message[]) => {
   if (get().importingHistory) {
@@ -70,10 +98,12 @@ export const startLearningReply = (sessionId: string, text: string): string | nu
     status: 'streaming',
     blocks: [],
   }
-  updateSession(sessionId, (current) => ({
-    ...appendBranch(current, getVisibleMessages(current).at(-1)?.id ?? null, [question, reply]),
-    updatedAt: now,
-  }))
+  updateSession(sessionId, (current) =>
+    trimLearningRounds({
+      ...appendBranch(current, getVisibleMessages(current).at(-1)?.id ?? null, [question, reply]),
+      updatedAt: now,
+    })
+  )
   clearSentDraft(sessionId)
   return reply.id
 }
