@@ -17,8 +17,10 @@ ANY_FEATURE = re.compile(r"from app\.features\.([a-z_]+)")
 FORBIDDEN = re.compile(r"^(utils|helpers|common|misc)([._/]|$)")
 SKIP_DIRS = {"__pycache__", "node_modules", "dist", "tests"}
 SKIP_FILES = {"api.d.ts"}
-# features/chat 已按域拆分；仅少数样式文件超过 300 行，暂缓处理并在此精确登记
+# features/chat 已按域拆分；仅少数样式文件超过 300 行，暂缓处理并在此精确登记。
+# uploadExts/extensions.ts 是纯数据清单（近千个扩展名），按字母硬切只会增加检索成本。
 SIZE_EXEMPT = (
+    "frontend/src/features/chat/services/uploadExts/extensions.ts",
     "frontend/src/features/chat/components/markdown/highlight.css",
     "frontend/src/features/chat/components/markdown/markdown.css",
     "frontend/src/features/chat/components/chatInput/ChatInput.module.css",

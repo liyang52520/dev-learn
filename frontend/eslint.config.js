@@ -18,4 +18,10 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    // 纯扩展名数据清单（近千项），按字母硬切只会增加检索成本；
+    // backend/scripts/check_structure.py 里也登记了同一条豁免。
+    files: ['src/features/chat/services/uploadExts/extensions.ts'],
+    rules: { 'max-lines': 'off' },
+  },
 )
