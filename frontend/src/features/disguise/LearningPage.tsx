@@ -61,9 +61,11 @@ export default function LearningPage() {
 
   usePreventPageScroll(isMobile)
 
+  useEffect(() => void initChat(), [])
+  // 标签名跟随当前会话，与官方站点一致；没有会话时用官方默认标题
   useEffect(() => {
-    void initChat()
-  }, [])
+    document.title = session?.title ? `${session.title} - DeepSeek` : 'DeepSeek - 探索未至之境'
+  }, [session?.title])
   useEffect(() => {
     if (ready) {
       ensureLearningSession(createLearningSeed)
