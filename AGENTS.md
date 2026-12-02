@@ -2,7 +2,7 @@
 
 > 本文件面向在本仓库工作的 AI 助手与新加入的人类协作者。
 >
-> `dev-learn` 是「YG's Blog」个人站与「Java 面试宝典」学习站的合并体：左边写博客，右边做题库，全部由仓库里的文件驱动。
+> `dev-learn` 由博客与学习题库两条内容线组成：左边写博客，右边做题库，全部由仓库里的文件驱动。
 >
 > **一句话：内容都在文件里，改文件就是改站点；两条内容线的最高标准分别是「让读者弄懂」和「原文可查」。**
 
@@ -11,6 +11,7 @@
 | 你要做的事 | 直接读 |
 | --- | --- |
 | 结构 / 命令 / 后台 / 代码约定；复习子系统 | 第一章（复习另见 `backend/data/README.md`） |
+| 改 AI 对话 / 伪装学习页 / 复习页 | 1.4、1.10、1.11 |
 | 写、改博客文章 | 先读 [`skills/blog-writing/SKILL.md`](skills/blog-writing/SKILL.md)，第二章只是索引 |
 | 维护题库、加专题 | 先读 [`skills/study-bank/SKILL.md`](skills/study-bank/SKILL.md)，第三章只是索引 |
 | 接手任务、交付自检 | 第四章 |
@@ -21,12 +22,12 @@
 
 ## 一、这是一个什么项目
 
-`dev-learn` 是「YG's Blog」个人站与「Java 面试宝典」学习站的合并体，一套文件驱动的前后端分离站点：
+`dev-learn` 是一套文件驱动的前后端分离站点，包含博客与学习题库两条内容线：
 
 - **博客**：`backend/data/blog/posts/*.md` 写文章；首页、归档、标签、分类、文章页由 React 渲染。
 - **学习**：`backend/data/study/*.json` 存专题与题目，配套 `backend/data/study/` 下 8000 多张 PDF 原文截图。
 - **后台**：`/admin` 自带本地 CMS，可新建、编辑、预览、发布文章并上传图片。
-- **复习**：可选的 Anki 调度，已并入后端进程，学习状态放在 `backend/data/anki/`。
+- **复习**：Anki 调度并入后端进程，学习状态放在 `backend/data/anki/`；没有 collection 时学习区仍可浏览。
 - **AI 对话**：`/chat` 全页对话与页面内悬浮窗，可把博客、题目的选中文字、图片、整道题送入对话；Key 只在服务端。
 
 没有数据库、没有外部 CMS、没有 Node 服务端。**仓库里的文件就是数据库**：改 Markdown 就是发文章，改 JSON 就是改题库，`git` 就是版本管理与发布记录。
@@ -36,9 +37,9 @@
 ```
 生产：浏览器 ──▶ FastAPI :8000（单进程、单 worker）
                   ├─ /api/*      JSON 接口
-                  ├─ /api/chat/* DeepSeek 代理与会话文件
+                  ├─ /api/chat/* DeepSeek 代理、会话文件与设置
                   ├─ /assets/*   frontend/dist 构建产物
-                  ├─ /disguise   伪装学习页（DeepSeek 复刻静态页）
+                  ├─ /disguise   伪装学习页（独立 Vite 入口，复用聊天组件）
                   ├─ /images、/study  原始静态资产
                   └─ 其他路径    返回 index.html（SPA 回退）
 
@@ -53,14 +54,15 @@
 
 | 层 | 选型 | 说明 |
 | --- | --- | --- |
-| 后端 | Python 3.13 + FastAPI + uvicorn | 只返回 JSON；文件读写与渲染都在这里 |
+| 后端 | Python 3.12+ + FastAPI + uvicorn | 只返回 JSON；文件读写与渲染都在这里 |
 | 内容解析 | `python-frontmatter` | 读写 Markdown front matter |
-| Markdown | `markdown-it-py` + `mdit-py-plugins` | GFM、公式占位、Pyments 高亮 |
+| 博客 Markdown | `markdown-it-py` + `mdit-py-plugins` + Pygments | GFM、公式占位、代码高亮 |
+| 对话 Markdown | micromark + mdast（前端） | GFM、KaTeX、Prism 高亮与 Mermaid |
 | 图片 | Pillow | 读宽高、校验上传 |
 | 复习 | `anki` 包（同进程） | 调度、快照、统计 |
 | 对话 | DeepSeek Messages API（后端代理）+ Zustand | 会话与附件落 `backend/data/chat` |
 | 前端 | Vite + React 19 + React Router 7 | 全部页面与路由 |
-| 服务端状态 | TanStack Query | key 按 feature 定义，不做全局 store |
+| 服务端状态 | TanStack Query | key 按 feature 定义；对话模块另用 Zustand 管域内状态 |
 | 编辑器 | CodeMirror 6 | 后台 Markdown 编辑 |
 | 公式 | KaTeX（浏览器） | 后端只输出 `[data-tex]` 占位 |
 | 样式 | CSS 变量 + 分区文件 | 暗色覆盖变量，不写两套颜色 |
@@ -85,6 +87,7 @@ dev-learn/
 │   │   │   ├── auth/               # 登录、登出、登录态
 │   │   │   ├── media/              # 图片上传
 │   │   │   ├── review/             # 复习调度、快照、统计
+│   │   │   ├── backup/             # 数据仓同步、冲突与安全引用
 │   │   │   └── chat/               # DeepSeek 代理、会话与附件存储
 │   │   └── tests/                  # 跨模块测试
 │   ├── data/                       # 独立仓库 dev-anki（见其 README）
@@ -93,6 +96,7 @@ dev-learn/
 │   │   │   └── assets/images/      # 文章图片（uploads/ 为后台上传）
 │   │   ├── study/                  # index.json + 专题 JSON + PDF 截图
 │   │   ├── anki/                   # collection.anki2 + 快照（backups/ 不入库）
+│   │   ├── auth/                   # admin.json（密码哈希）、chat.json（API Key）
 │   │   └── chat/                   # 对话会话、附件与导入暂存
 │   ├── scripts/
 │   │   ├── dev.py                  # 一条命令起前后端
@@ -125,12 +129,14 @@ dev-learn/
 | `/blog/archive`、`/blog/tags`、`/blog/tags/:tag`、`/blog/categories`、`/blog/categories/:category` | 归档、标签云与筛选、分类云与筛选 |
 | `/study`、`/study/:topic`、`/study/:topic/:qid` | 专题总览、专题首页（跳第一题）、三栏题目页 |
 | `/review` | 复习页（专注布局，不套 Header/Footer） |
-| `/chat` | 全页 AI 对话（专注布局，侧边栏只有会话列表，无设置入口） |
-| `/admin`、`/admin/login`、`/admin/study`、`/admin/chat`、`/admin/backup` | 文章列表、登录、学习设置（`?tab=stats\|bank\|settings`）、AI 设置、数据备份 |
+| `/chat` | 全页 AI 对话（保留站点顶栏、无页脚；侧栏只有会话列表与搜索，无设置入口） |
+| `/admin`、`/admin/login`、`/admin/study`、`/admin/chat`、`/admin/backup` | 文章列表、登录、学习与统计（`?tab=stats\|bank\|settings`）、AI 设置、数据备份 |
 | `/admin/edit/:type/:slug`、`/admin/preview/:type/:slug` | 编辑器、整页预览（`type` 只能是 `posts`/`drafts`） |
 
-站点是单人使用，**除 `/admin/login` 外所有页面都要登录**：未登录访问任意路由会跳 `/admin/login`，
-登录后回到原地址；顶部栏右侧的设置按钮可进入后台各页或退出登录。
+站点是单人使用，**除 `/admin/login` 与 `/disguise/` 静态入口外所有页面都要登录**：
+未登录访问任意 React 路由会跳 `/admin/login`，登录后回到原地址。站点顶栏（博客/学习页）提供博客、学习、AI 三个导航，右侧是搜索（`/` 或 `⌘K`）、
+主题切换与设置菜单（进入内容后台、退出登录）；后台顶栏提供文章、学习、AI、备份四个入口，
+右侧菜单返回站点或退出登录。
 
 `/disguise/` 是伪装学习页：`frontend/disguise/` 只是独立 Vite 入口（最小 `index.html` + `src/main.tsx`），
 页面本身由 `frontend/src/features/disguise/` 渲染，**直接复用 `/chat` 的 React 组件与样式**
@@ -138,7 +144,7 @@ dev-learn/
 构建产物落在 `dist/disguise`，由 `serving.py` 以 `StaticFiles(html=True)` 挂载，生产刷新仍停留在该页。
 左侧只有两类会话，但外观完全一致：学习会话伪装成一条普通对话混在真实会话列表里（`Session.kind = 'learning'`，
 标题固定为 `windows怎么安装opencode tui`，初始带两轮关于安装 opencode 的假问答，不显示重命名/删除菜单），
-只活在当前页面内存、不写 `/chat` 存储；
+只活在当前页面内存、不写 `/chat` 存储，且只保留最近 10 轮问答（含初始假问答），更早的在发送新题时自动裁掉；
 它与真实会话一起按 `updatedAt` 排序，进入页面时刷新时间为最新所以排在最前，新建真实对话或继续真实对话后
 自然下沉，在学习会话里发送/答题又会回到顶部。其余会话是与 `/chat` 共用同一套存储和接口的真实会话。
 侧栏在伪装页使用官方布局：DeepSeek 字标 + 搜索/收起按钮同一行，下方整行「开启新对话」，分组标题右侧带筛选图标。
@@ -147,34 +153,39 @@ dev-learn/
 六个图标（前四个是忘记/模糊/记得/简单，悬停显示「忘记 · 下次 N 天」，第五个撤销、第六个编辑这道题），
 评分写 `/api/review/answer`（写入 Anki），撤销走 `/api/review/undo`（一次评分一个撤销凭证），编辑在新标签
 打开题库后台；评分成功的 `next` 自动成为下一张卡。题目有笔记时显示「N 个网页」胶囊（胶囊上是伪造的
-站点图标），点击在右侧「搜索结果」面板里渲染截图或 Markdown 笔记（`/api/review/card-answer` 的 `notes`）：
+站点图标），点击在「搜索结果」面板里渲染截图或 Markdown 笔记（`/api/review/card-answer` 的 `notes`，
+宽屏在右侧、窄屏为底部弹层）：
 每条结果带伪造的站点图标、站点名、日期与编号，默认收起只显示两行摘要，点击标题展开，且同时只展开一条。
 其他会话是真实对话，支持多轮、SSE 流式、历史加载、新建/切换/重命名/删除、附件上传、停止生成、
-重新生成、复制与消息版本切换，标题由服务端自动生成；思考过程、联网搜索与网页引用按官方样式展示，
+重新生成、复制与消息版本切换，标题由上游模型生成；思考过程、联网搜索与网页引用按官方样式展示，
 它们与 `/chat` 双向可见，学习对话本身不会出现在 `/chat`。侧栏搜索按钮或 `⌘K` 打开会话搜索弹窗。
 接口返回 401（未登录或登录态过期）时会整页跳到 `/admin/login?redirect=<当前伪装页地址>`，
-登录成功后直接回到伪装学习页。站点不提供伪装学习页入口，需直接访问 `/disguise/`；
-该静态路径不受后端登录守卫拦截，但接口仍需要登录态。
+登录成功后直接回到伪装学习页。站点不提供伪装学习页入口，需直接访问 `/disguise/`
+（生产子路径部署时为 `/dev-learn/disguise/`）；该静态路径不受后端登录守卫拦截，但接口仍需要登录态。
 
 后端接口：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/posts?page=&limit=` | 分页列表，不含正文 |
-| GET | `/api/posts/{slug}` | `{meta, html, toc, prev, next}` |
+| GET | `/api/posts`、`/api/posts/{slug}` | 分页列表（不含正文）与 `{meta, html, toc, prev, next}` |
 | GET | `/api/blog/archive`、`/tags`、`/tags/{tag}`、`/categories`、`/categories/{category}` | 归档与筛选 |
 | GET | `/api/search?q=` | 文章 + 题目混合结果（≤16 条） |
 | GET | `/api/study`、`/api/study/{topic}`、`/api/study/{topic}/{qid}` | 专题列表、专题导航、题目详情 |
-| GET/POST | `/api/review/*` | 队列、评分、撤销、埋藏/暂停/标记、统计、遗忘记录 |
+| GET | `/api/review/queue`、`/stats`、`/config`、`/lapses`、`/card-answer` | 队列、统计、配置、遗忘记录、答案与笔记 |
+| POST | `/api/review/answer`、`/touch`、`/undo`、`/card-action` | 评分、卡有效期续期、撤销、埋藏/暂停/标记 |
 | ANY | `/api/chat/proxy/*` | DeepSeek Messages / Files 与工具接口的服务端代理（需登录） |
 | GET/PUT/PATCH/DELETE | `/api/chat/storage/*` | 会话、附件与导入暂存的文件接口（需登录） |
-| GET/POST | `/api/admin/backup/*` | 备份状态、推送本机、合并远端分支、冲突解决、覆盖本机、安全引用与恢复 |
-| POST | `/api/admin/auth/login`、`/logout`；GET `/me` | 登录态 |
-| GET/POST | `/api/admin/posts`、`/api/admin/post`、`/preview`、`/publish`、`/upload` | 后台读写 |
-| GET/POST | `/api/admin/study/config` | 学习设置 |
-| GET/POST/PUT/DELETE | `/api/admin/study/bank/*` | 题库列表筛选、题目详情、新增/编辑/删除、笔记截图上传 |
-| GET | `/api/admin/study/overview` | 统计页深度指标（成熟度、活跃天数、到期预测、专题进度） |
-| GET | `/api/health` | 存活检查 |
+| GET/POST | `/api/admin/chat/config` | AI Key 配置（只回「有没有」，不回显） |
+| GET/POST | `/api/admin/study/config` | 每日新卡与复习上限 |
+| GET | `/api/admin/study/stats`、`/api/admin/study/overview` | 学习统计与深度指标（成熟度、活跃天数、到期预测、专题进度） |
+| GET/POST/PUT/DELETE | `/api/admin/study/bank/*` | 题库筛选、题目 CRUD、笔记截图上传 |
+| GET/POST | `/api/admin/backup/*` | 状态、拉取、推送、合并、冲突解决、中止、覆盖、安全引用与恢复 |
+| POST | `/api/admin/auth/login`、`/api/admin/auth/setup`、`/api/admin/auth/logout`；GET `/api/admin/auth/me` | 登录态 |
+| GET/POST | `/api/admin/posts` | 后台文章列表与新建 |
+| GET/PUT/DELETE | `/api/admin/posts/{type}/{slug}` | 读取、保存、删除（`type` 为 `posts`/`drafts`） |
+| POST | `/api/admin/posts/{type}/{slug}/publish`、`/unpublish` | 发布 / 撤回（移动文件） |
+| POST | `/api/admin/preview`、`/api/admin/upload` | 整页预览、图片上传 |
+| GET | `/api/health`、`/api/docs`、`/api/openapi.json` | 存活检查与 OpenAPI 文档 |
 
 ### 1.5 数据流
 
@@ -184,50 +195,55 @@ dev-learn/
 
 **后台**：`/admin` → `/api/admin/*` → `features/posts/repository.py` 原子写（临时文件 + `os.replace`）；发布/撤回 = 在 `backend/data/blog/posts` 与 `backend/data/blog/drafts` 间移动；删除 = 移入 `backend/.trash/<type>/<时间戳>-<slug>.md`；上传 = 落 `backend/data/blog/assets/images/uploads/<年>/<月>/`，URL 仍为 `/images/uploads/…`。
 
-**对话**：前端只请求 `/api/chat/proxy/*` 与 `/api/chat/storage/*`；代理把请求头改写后转发到 DeepSeek（注入服务端 Key），SSE 原样流回；会话与附件由 `features/chat/storage.py` 原子写入 `backend/data/chat/`，随 dev-anki 独立仓库同步。
+**对话**：前端只请求 `/api/chat/proxy/*` 与 `/api/chat/storage/*`；代理把请求头改写后转发到 DeepSeek（注入服务端 Key，SSE 原样流回）；会话与附件由 `features/chat/storage.py` 原子写入 `backend/data/chat/`，Key 由 `features/chat/repository.py` 存 `backend/data/auth/chat.json`；全部随 dev-anki 独立仓库同步。
 
 ### 1.6 本地运行与验证
 
 ```bash
-# 首次
-cd backend && python -m venv .venv
-.venv/Scripts/pip install -e .          # Windows；macOS 用 .venv/bin/pip
+# 首次（macOS / Linux；Windows 把 python3 换成 python、.venv/bin 换成 .venv\Scripts）
+cd backend && python3 -m venv .venv
+.venv/bin/pip install -e .
 cd ../frontend && npm install
 
-# 开发（两个进程一起起）
-python backend/scripts/dev.py            # uvicorn :8000 + vite :5173
+# 开发（一条命令同时起 uvicorn :8000 与 vite :5173）
+python3 backend/scripts/dev.py
 
 # 只跑其中一边
-cd backend && .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
+cd backend && .venv/bin/python -m uvicorn app.main:app --reload --port 8000
 cd frontend && npm run dev
 
-# 生产
+# 生产构建与启动
 cd frontend && npm run build
-cd backend && .venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+cd backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- 本机 Node 在 `C:\Users\Admin\.local\node`，未加入全局 PATH；PowerShell 里先
-  `$env:PATH="C:\Users\Admin\.local\node;$env:PATH"`。
-- 全站登录：`ADMIN_PASSWORD` 环境变量未设置且本地未设置过密码时，`/admin/login` 会变成「设置访问密码」页，
-  首次设置后密码以 PBKDF2 哈希存 `backend/data/auth/admin.json`（不入库）；设置 `ADMIN_PASSWORD` 时以环境变量为准，
-  页面不再允许设置。登录态保留 7 天，未登录时只有 `/admin/login` 可访问。
+- Node 用 LTS；`dev.py` 会自动找 npm 与 `backend/.venv` 的 Python，找不到时提示先安装 Node.js LTS。
+- 全站登录：`ADMIN_PASSWORD` 环境变量优先；没有环境变量时，首次访问 `/admin/login` 由页面设置密码
+  （至少 8 位，PBKDF2 哈希写 `backend/data/auth/admin.json`，随 dev-anki 数据仓同步，远端仓库必须是私有的）。登录态保留 7 天；
+  连续失败会短暂锁定（`LOGIN_MAX_FAILURES` / `LOGIN_LOCK_SECONDS`）。`APP_SECRET` 用于签名登录
+  cookie，生产建议显式设置，默认值只适合本机。
+- 数据目录默认 `backend/data`，可用 `DEV_LEARN_DATA_DIR` 指到别处（测试/沙箱）；
+  多机同步分支用 `DATA_SYNC_BRANCH` 覆盖默认的 `machine/<主机名>`。
 - 生产只有一个地址：`http://127.0.0.1:8000`（Vite 的 5173 只在开发时存在）。
-- AI 对话：`DEEPSEEK_API_KEY` 提供官方 Key，未设置时代理返回 503；本地联调可用
+- AI 对话 Key：`DEEPSEEK_API_KEY` 优先；未设置时读 `/admin/chat` 保存的
+  `backend/data/auth/chat.json`；两者都没有时代理返回 503。本地联调可用
   `DEEPSEEK_API_ORIGIN=http://127.0.0.1:9099` 指向假上游。
 
 提交前必跑：
 
 ```bash
 # 结构规则（行数 / 分层 / 禁用命名 / 前端直连 fetch）
-python backend/scripts/check_structure.py
+python3 backend/scripts/check_structure.py
 
-# backend
-.venv/Scripts/python -m ruff check app
-.venv/Scripts/python -m ruff format --check app
-.venv/Scripts/python -m mypy app
-.venv/Scripts/python -m pytest
+# backend（macOS / Linux）
+cd backend
+.venv/bin/python -m ruff check app
+.venv/bin/python -m ruff format --check app
+.venv/bin/python -m mypy app
+.venv/bin/python -m pytest
 
 # frontend
+cd ../frontend
 npm run typecheck && npm run lint && npm run test && npm run build
 ```
 
@@ -238,14 +254,16 @@ npm run typecheck && npm run lint && npm run test && npm run build
 1. `/admin/login` 校验密码后写入 httpOnly cookie（7 天），服务端用签名 cookie 保存登录态。
    密码来源：`ADMIN_PASSWORD` 环境变量优先；没有环境变量时，首次访问由页面通过 `POST /api/admin/auth/setup`
    设置（至少 8 位，PBKDF2 哈希写 `backend/data/auth/admin.json`），之后 `POST /api/admin/auth/login` 校验。
-   站点只有一个人用，`core/security.py` 的全站守卫统一拦截：除登录/首次设置/登出/登录态与健康检查外，
-   所有 `/api/*`、`/images/*`、`/study/**` 图片都要求登录，SPA 页面由前端 `AdminGuard` 跳登录页。
-   顶部栏右侧的设置按钮是常驻入口：内容后台、学习设置、数据备份、退出登录。
+   站点只有一个人用，`core/security.py` 的全站守卫统一拦截：除登录/首次设置/登出/登录态、
+   健康检查与 OpenAPI 文档（`/api/docs`、`/api/openapi.json`）外，所有 `/api/*`、`/images/*`、
+   `/study/**` 图片都要求登录；SPA 页面由前端 `AdminGuard` 跳登录页。登录失败按 IP 计数，
+   连续失败会短暂锁定。
 2. `/admin` 支持「全部 / 已发布 / 草稿」筛选与关键词过滤；「新建文章」默认建在 `backend/data/blog/drafts`，文件名由标题 slug 化。
 3. 编辑器字段：`title`、`date`、`tags`（逗号分隔）、`categories`（逗号分隔）、`description`、`cover`；正文用 CodeMirror，`⌘/Ctrl+S` 保存，右侧实时预览。
 4. 「整页预览」复用同一渲染管线；「发布/撤回」只移动文件；「删除」移到 `backend/.trash/`。
 5. 上传仅支持 png/jpeg/webp/gif、≤ 20 MB，服务端会校验真实图片头，落 `backend/data/blog/assets/images/uploads/`，返回 `/images/uploads/YYYY/MM/…`；`frontend/public/images/` 只放头像、站点图标等固定资源。
 6. `/admin/study?tab=bank` 是题库后台：左栏按专题筛选 + 关键词搜索（服务端截断 400 题并提示），右侧编辑题目标题、要点、别名、备注、答案 Markdown 与笔记；笔记可传截图或写 Markdown（一条笔记二选一，标题默认「笔记1」「笔记2」递增），截图上传只落 `assets/ev/`；新增按当前专题最大题号追加，删除会清理截图并前移后续题号。读写走 `features/study/admin_service.py`，卡片同步规则见 1.10。
+7. `/admin/study?tab=settings` 调每日新卡与复习上限，`?tab=stats` 看统计；`/admin/chat` 配 API Key、朗读/位置偏好与对话数据导入导出；`/admin/backup` 管 dev-anki 同步、冲突与安全引用（见 1.10）。
 
 后台只编辑已知字段；手写在 front matter 里的额外字段会被保留，但新增字段的完整支持需同时改
 `features/posts/frontmatter.py`、`features/posts/schemas.py`、`frontend/src/types/models.ts` 与编辑器组件。
@@ -257,13 +275,13 @@ npm run typecheck && npm run lint && npm run test && npm run build
 1. 后端单向依赖：`router → service → repository / rendering`；`rendering` 是纯函数，不 import 业务。
 2. 跨 feature 只能调用对方 `service.py` 的公共函数，不得 import 对方的 repository / router；schema 只可作为输出 DTO 复用（如 blog 复用 `PostMeta`），不得借它绕过 service。
 3. 禁止 `utils.py`、`helpers.py`、`common/`、`misc/`；通用能力放进语义明确的 `core/*` 或 `shared/*`。
-4. 文件读写只在 `repository.py` 与 `media/service.py`；router 不碰文件系统。
+4. 文件读写集中在各 feature 的 `repository.py`（对话还有 `chat/storage.py`、上传有 `media/service.py`）；router 不碰文件系统。
 
 **规模**
 
 5. 手写文件 ≤300 行；页面组件 ≤150 行；组件 ≤200 行；CSS ≤300 行。超出就拆 hook 或子组件。
-   `features/chat` 已按域拆分（状态、持久化、生命周期、发送、流式、历史导入），仅少数样式文件在
-   `check_structure.py` 中逐条登记豁免；新增文件一律按上面的行数上限检查。
+   `features/chat` 已按域拆分（store、persistence、lifecycle、send、stream、history、view、reply），
+   仅少数样式文件在 `check_structure.py` 中逐条登记豁免；新增文件一律按上面的行数上限检查。
 
 **后端**
 
@@ -281,15 +299,15 @@ npm run typecheck && npm run lint && npm run test && npm run build
 **前端**
 
 16. 页面组件只做「取数据 + 组合」；组件不直接 `fetch`，只调用所属 feature 的 `api.ts` 或 `services/`（`check_structure.py` 允许 services 目录直接 `fetch`）。
-17. 服务端状态用 TanStack Query；UI 状态留在组件本地；不建全局 store，主题与登录态用 Context。
+17. 服务端状态用 TanStack Query；UI 状态留在组件本地；主题与登录态用 Context。对话模块内部用 Zustand 管会话、草稿与流式状态，属于该 feature 的域内状态，不向全站扩散。
 18. 路由级 `React.lazy`；`Suspense` 统一用 `PageSkeleton`，避免切页白屏。
-19. 样式拆在 `shared/styles/*` 与 `features/*/styles/*`，单文件 ≤300 行；暗色只覆盖 CSS 变量。
+19. 样式拆在 `shared/styles/*` 与各 feature 目录下的 `*.css` / `*.module.css`，单文件 ≤300 行；暗色只覆盖 CSS 变量。
 20. 大字段不要塞进列表组件的 props；题目侧栏只用 `id/no/title/aliases`，答案与笔记留在页面层。
 
 ### 1.9 不要做的事
 
 - ❌ 重新引入 Next.js / Hexo / 任何 Node 服务端渲染。
-- ❌ 手工编辑 `backend/data/study/**` 截图；题库变更改 `backend/data/study` 的 JSON，截图由抽取流程生成。
+- ❌ 手工编辑 `backend/data/study/**` 截图；题目内容走题库后台或上游重抽，截图由抽取流程生成。
 - ❌ 把 PDF 原文搬进仓库。
 - ❌ 提交 `node_modules/`、`frontend/dist/`、`backend/.venv/`、`backend/.trash/`、各类缓存、`backend/data/`（独立仓库）。
 - ❌ 手动拼 front matter 写文件；统一走序列化函数 / 后台 API。
@@ -297,27 +315,29 @@ npm run typecheck && npm run lint && npm run test && npm run build
 - ❌ 在前端保存或暴露 DeepSeek API Key；对话请求只走后端代理。
 - ❌ 为「以后可能用到」预留抽象；三个相似行好过一个提前的抽象。
 
-### 1.10 复习：Anki 调度（可选子系统）
+### 1.10 复习：Anki 调度
 
-站点本身不存学习状态。调度在 FastAPI 进程内，题目内容仍由本站渲染。
+站点本身不存学习状态。调度在 FastAPI 进程内；题面随 `/api/review/queue` 下发，答案与笔记由
+`/api/review/card-answer` 返回，内容仍由本站渲染。没有 `collection.anki2` 时学习区照常浏览，
+复习接口返回 503（`review_unavailable`）。
 
 | 部分 | 位置 |
 | --- | --- |
-| 导入脚本 | `backend/app/features/review/importer.py`（`cd backend && python -m app.features.review.importer`） |
+| 导入脚本 | `backend/app/features/review/importer.py`（`cd backend && .venv/bin/python -m app.features.review.importer`） |
 | 学习状态 | `backend/data/anki/collection.anki2`（`backend/data` 是独立仓库 dev-anki） |
 | 调度 / 快照 / 统计 | `backend/app/features/review/` |
 | 复习页 | `frontend/src/features/review/` |
-| 后台设置 | `/admin/study` |
+| 后台设置 | `/admin/study?tab=settings`、`?tab=stats` |
 | 数据备份 | `backend/app/features/backup/`、`/admin/backup` |
 
 约定：
 
-1. 内容归站点、状态归 Anki：复习页从 `/api/study` 渲染题面，显示答案时由 `/api/review/card-answer`
-   返回答案与该题笔记；题卡头部的「笔记」按钮控制展开，宽屏在题面右侧紧贴显示，<1024 与移动端
-   改为底部弹层；Anki 只负责「下一张卡 / 四个按钮文案 / 复习日志」。
+1. 内容归站点、状态归 Anki：复习页的题面来自 `/api/review/queue`，显示答案时由
+   `/api/review/card-answer` 返回答案与该题笔记；题卡头部的「笔记」按钮控制展开，宽屏在题面右侧
+   紧贴显示，<1024 与移动端改为底部弹层；Anki 只负责「下一张卡 / 四个按钮文案 / 复习日志」。
    打开 collection 时会自动把全局 `fsrs` 开关置为开启（`collection.ensure_fsrs`），新机器部署无需手工设置。
-2. `backend/data` 是独立仓库（remote dev-anki，主仓已忽略）：每台机器只写自己的远端分支
-   （默认 `machine/<主机名>`，可用 `DATA_SYNC_BRANCH` 覆盖）。服务每 10 分钟快照
+2. `backend/data` 是独立仓库（remote dev-anki，主仓已忽略，细节见 `backend/data/README.md`）：
+   每台机器只写自己的远端分支（默认 `machine/<主机名>`，可用 `DATA_SYNC_BRANCH` 覆盖）。服务每 10 分钟快照
    （`.colpkg`，保留 30 份），每天自动提交全部数据并推送本机分支；`/admin/backup`
    可手动推送、合并别的机器分支、逐文件解决冲突，或用对方整份覆盖本机（保留安全引用）。
    覆盖与恢复都会写 `refs/backup/*`，`/admin/backup` 可一键恢复到任一安全引用（恢复前再留一份）。
@@ -328,12 +348,15 @@ npm run typecheck && npm run lint && npm run test && npm run build
    学习日统一按 Anki 的凌晨 4 点换日（`features/review/daytime.py`），前端热力图与暂存都用服务端
    `todayKey`，不要用浏览器本地日期。
 4. 写操作校验 `Origin` 同源；全站接口与静态图片都要登录态。
-5. 改这块必须验：后端检查全绿，并实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」。
+5. 改这块必须验：后端检查全绿，并实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；
+   伪装学习页复用同一条评分与撤销链路，也要一并点一遍。
 6. 任何 git 改动工作区前必须关闭 collection；备份模块统一走 `prepare_sync / close_for_sync / resume_after_sync`。
    工作区存在 `.git/MERGE_HEAD` 时 collection 拒绝打开（503 `backup_merge_pending`），避免把半合并状态当正常数据读写。
 7. 题库编辑与卡片同步（`features/review/bank_sync.py`）：改题只重写 note 字段（QID/Question/Aliases/Summary/Topic/Pages），
    不碰调度状态与卡片本体；删题删除对应 note（卡片随之消失），并把后续题的 QID 逐个前移以保住它们已有的学习进度；
    新增题建新 note。卡片同步失败时不回滚题库文件，只返回「题库已保存，但卡片同步失败」提示。
+8. 每日新卡与复习上限在 `/admin/study?tab=settings` 写 Anki deck 配置；复习上限是总闸门，达到后新卡也停发。
+   前端统一展示共享配额（`reviewQuotaUsed`），不要把它拆成「复习数 + 新卡数」两个独立数字。
 
 ### 1.11 AI 对话
 
@@ -342,22 +365,34 @@ npm run typecheck && npm run lint && npm run test && npm run build
 | 部分 | 位置 |
 | --- | --- |
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，已按域拆分） |
-| 全页 / 悬浮窗 | `ChatPage.tsx`、`ChatDock.tsx`、`ChatOverlay.tsx` |
-| 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts` |
-| 后台设置 | `frontend/src/features/admin/AdminChatPage.tsx`（API Key、朗读/位置、对话数据） |
-| 后端代理 | `backend/app/features/chat/router_proxy.py` |
-| 会话与附件 | `backend/app/features/chat/storage.py`、`backend/data/chat/` |
+| 全页 | `ChatPage.tsx`、`ChatLayout.tsx`、`ChatSurface.tsx`、`app/App.tsx` |
+| 悬浮窗 | `ChatOverlay.tsx`、`dock/ChatDock.tsx`、`dock/dockState.ts` |
+| 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts`、`context/usePageSelection.ts` |
+| 学习会话 | `services/chat/learning.ts`（只在伪装页内存里，最多 10 轮） |
+| 后台设置 | `/admin/chat`（`AdminChatPage.tsx`：API Key、朗读/位置、对话数据） |
+| 后端 | `router_proxy.py`、`router_storage.py`、`router_settings.py`、`storage.py`、`repository.py` |
+| 会话与附件 | `backend/data/chat/`（随 dev-anki 同步） |
 
 约定：
 
-1. Key 只在服务端：`DEEPSEEK_API_KEY` 由 `/api/chat/proxy/*` 注入，浏览器不接触；`DEEPSEEK_API_ORIGIN` 仅供本地假上游。
+1. Key 只在服务端：代理优先用 `DEEPSEEK_API_KEY`，未设置时读 `/admin/chat` 保存到
+   `backend/data/auth/chat.json` 的值；浏览器只拿到「有没有 Key」，不接触明文。`DEEPSEEK_API_ORIGIN` 仅供本地假上游。
 2. 代理只放行 `/models`、`/anthropic/v1/*`、`/v1/tools/*`，SSE 原样流回；写操作仍走登录守卫与 Origin 校验。
 3. 会话与附件按 `backend/data/chat/` 落盘并随 dev-anki 仓库同步；单会话 64 MB、单附件 20 MB，超出返回 413。
-4. 划词逻辑：悬浮窗关着时按当前页面找 `originPath` 相同的会话，找到就恢复，没有就新建并记下来源；同页换内容（复习页换卡）时归属键为 `路径#scopeKey`（如 `/review#<cardId>`），不会恢复上一张卡的会话；悬浮窗开着时不切会话，引用直接进当前输入框。永远不自动发送；引用卡片复用附件卡片（`FileCard`）样式，与附件排在同一横向滚动行，点卡片打开原文，当前会话已有内容时行末提供「另起对话」。
+4. 归属记忆只在本次页面访问的内存里：同页同题问 AI 沿用当前对话；换页或换题后下一次问 AI 重新开一段，
+   并清空上一页未发送的文字、附件与引用；手动新建对话或「另起对话」后，下一条引用落到新对话。
+   不持久化 `originPath`。引用直接进目标会话的输入框，永远不自动发送；
+   引用卡片复用附件卡片（`FileCard`）样式，与附件排在同一横向滚动行，点卡片打开原文，
+   当前会话已有内容时行末提供「另起对话」。
 5. 图片入口只接受页面内 ≥120×80 的图片，按登录态取回后走上传；失败降级为图片地址引用。题目页「追问 AI」把题面与答案作为引用送入。
-6. 悬浮入口：`ChatOverlay` 始终挂载划词与图片「问 AI」，命中后直接打开页面内悬浮窗；站点不提供右下角常驻按钮。悬浮窗属于当前页面：换页自动关闭，并丢弃上一页未发送的文字、附件与引用（已发送内容仍留在会话里）；复习页换一张卡也按换页处理（`ReviewPage` 把 `cardId` 作为 `ChatOverlay` 的 `scopeKey`）；全页与悬浮窗都不提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
-7. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口与 `/chat` 全页（含 390px）。
-8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
+6. 悬浮入口：`ChatOverlay` 挂在 `SiteLayout` 与复习页上，提供划词与图片「问 AI」，命中后直接打开页面内悬浮窗；
+   站点不提供右下角常驻按钮。悬浮窗属于当前页面：换页或同页换 `scopeKey`（复习页换 `cardId`）时自动关闭，
+   并丢弃未发送的草稿（已发送内容仍留在会话里）。伪装页是对话内划词模式，只有当前题卡的那轮对话可以「问 AI」，
+   旧题目的回答不再出现入口。全页与悬浮窗都不提供设置入口，朗读音色、位置与对话数据统一放在 `/admin/chat`。
+7. 改这块必须验：前后端检查全绿，并实跑「划词 → 悬浮窗 → 发送 → 会话恢复」、题目/图片入口、
+   `/chat` 全页（含 390px）与伪装学习页（含评分与 10 轮裁剪）。
+8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，
+   按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
 
 ### 1.12 部署到服务器
 
@@ -367,7 +402,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 
 ```bash
 # 1. 本地：检查全绿后提交并推送（只 add 本次改动的文件，别带临时产物）
-python backend/scripts/check_structure.py
+python3 backend/scripts/check_structure.py
 cd frontend && npm run typecheck && npm run lint && npm run test && cd ..
 git add <本次改动的文件>
 git commit -m "…" && git push origin main
@@ -492,9 +527,10 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 题库 JSON / 截图 | 跑 `skills/study-bank/SKILL.md` 3.7 的自检脚本；打开 `/study`、`/study/<topic>/<qid>` |
 | 后台 / 接口 | `/admin/login` → 新建 → 保存 → 预览 → 发布 → 撤回 → 删除，全流程走一遍 |
 | 复习页 / 学习设置 | 实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；关掉服务看降级提示 |
-| AI 对话 / 悬浮窗 / 划词 | 实跑「选中文字 → 问 AI → 发送」；关掉悬浮窗后从同一页恢复；`/chat` 与 390px 各看一眼 |
+| 伪装学习页 / 学习会话 | 实跑「抽题 → 答案逐字输出 → 评分 → 撤销」；检查只保留最近 10 轮、笔记面板与侧栏会话搜索 |
+| AI 对话 / 悬浮窗 / 划词 | 实跑「选中文字 → 问 AI → 发送」；换页后草稿不串页；`/chat` 与 390px 各看一眼 |
 | 数据备份 / 多机同步 | 用 tmp 裸仓模拟两台机器：推送、合并、冲突选择、覆盖、安全引用；再打开 `/admin/backup` 走一遍 |
-| 搜索 | 任意页面按 `/` 或 `⌘K`，中英文关键词各搜一次 |
+| 搜索 | 站点顶栏页面按 `/` 或 `⌘K`（`/chat` 的 `⌘K` 是会话搜索），中英文关键词各搜一次 |
 | 渲染管线 / 图片尺寸 | 生产构建后看：代码块有复制按钮且无跳版；笔记图加载前后不位移 |
 
 **在对话里汇报（不要写进文章/代码注释）**：① 改了什么（路径 + 一句话）；② 怎么验证的（命令 + 页面 + 结果）；③ 没验证/不确定的部分；④ 需要用户决策的事。
@@ -517,6 +553,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 多机同步 / 推送 / 合并 / 覆盖 | 1.10、`backend/data/README.md` |
 | 新增页面 / 组件 / 接口、改主题与响应式 | 1.3、1.8、4.2 |
 | 改 AI 对话 / 悬浮窗 / 划词 | 1.11、`frontend/src/features/chat/` |
+| 改伪装学习页 / 学习会话 | 1.4、1.11、`frontend/src/features/disguise/` |
 | 部署到服务器 / 回滚线上版本 | 1.12 |
 | 排查「接口 500 / 图片 404 / 内容不更新」 | `skills/blog-writing` 2.11、`skills/study-bank` 3.9 |
 
@@ -524,6 +561,8 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 
 - 目录、命令、数据契约、协作流程变化时，同一次改动里同步更新本文件；博客规则改 `skills/blog-writing/SKILL.md`，题库规则改 `skills/study-bank/SKILL.md`。
 - 只写可复用的规范，不写一次性任务背景、对话过程、会随内容增长的清单。
+- 环境信息写平台约定（macOS/Linux 用 `.venv/bin`、Windows 用 `.venv\Scripts`），不写某台机器的绝对路径；
+  数量用「数十个专题 / 上千道题」这类范围，不写会频繁变化的精确值。
 - 本文件超过 ~64 KB 会被工具截断；新增规则时先压缩旧表述。
 
 ## 五、一句话总结
