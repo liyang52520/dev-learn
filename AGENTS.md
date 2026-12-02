@@ -450,7 +450,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 - 源在上游 PDF + `questions.p*.json`；`backend/data/study/*.json` 是派生产物，整题增删走上游重抽，不要当源改。
 - `node skills/study-bank/scripts/extract-study.cjs` 会整体覆盖 `backend/data/study`，重抽后必须重跑 `skills/study-bank/scripts/enhance-answers/` 增强流水线。
 - 题干/答案逐字照录，不改写、不摘要替代、不删段落、不合并多题；格式只能改空白与块结构。
-- 截图即证据：`backend/data/study/**` 不手改、不 P 图、不裁红框；每题至少一组截图笔记（旧数据为 `evidence`，读取端自动兼容）。
+- 截图即证据：`backend/data/study/**` 不手改、不 P 图、不裁红框；每题至少一组截图笔记（题目字段统一为 `notes`，`kind=images`）。
 - 改完必须 `node skills/study-bank/scripts/enhance-answers/verify.cjs` 输出 `OK`，再做页面/视觉验收。
 
 ---

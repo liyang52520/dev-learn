@@ -59,10 +59,10 @@ function main() {
   for (const topic of data.topics) {
     const slug = slugById.get(topic.id) || topic.id;
     const questions = topic.questions.map((q) => {
-      const evidence = (q.evidence || []).map((group) => ({
-        ...group,
+      const notes = (q.evidence || []).map((group, index) => ({
+        label: group.label || `笔记${index + 1}`,
+        kind: 'images',
         files: (group.files || []).map((file) => ({
-          ...file,
           file: file.file ? `/study/${file.file}` : '',
         })),
       }));
@@ -78,7 +78,7 @@ function main() {
         pages: q.pages || '',
         firstPage: q.firstPage || 0,
         answer: rewriteAssets(q.answer),
-        evidence,
+        notes,
         search: q.search || '',
       };
     });

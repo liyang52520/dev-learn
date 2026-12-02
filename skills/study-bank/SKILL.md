@@ -52,7 +52,7 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 | 输出 | `backend/data/study/<topic.id>.json` ×42 + `backend/data/study/index.json` |
 | 依赖/副作用 | 仅 Node 内置模块；只写 `backend/data/study/`，**不拷贝任何图片** |
 
-行为：① 大括号配对截出 `const DATA` 再 `JSON.parse`（解析会还原上游的 `<\/`，不用 `eval`）；② 由 `site.json` 建 `id → slug` 映射；③ 专题字段原样保留、`pdf` 固定 `''`、`count` 重算；④ 路径重写：`answer` 的 `src=`/`href=` 与 `evidence[].files[].file` 若以 `assets/` 开头则加 `/study/` 前缀，不碰外链；⑤ `index.json` 的 `meta.title/subtitle` 硬编码、`pages` 取上游 `meta.pages`、`topics/count` 重算，题目只留索引字段但**含 `search`**（故 7.6 MB）；⑥ `JSON.stringify(obj, null, 2)`，中文不转义、键序固定。
+行为：① 大括号配对截出 `const DATA` 再 `JSON.parse`（解析会还原上游的 `<\/`，不用 `eval`）；② 由 `site.json` 建 `id → slug` 映射；③ 专题字段原样保留、`pdf` 固定 `''`、`count` 重算；④ 路径重写：`answer` 的 `src=`/`href=` 与 `notes[].files[].file` 若以 `assets/` 开头则加 `/study/` 前缀，不碰外链；上游的 `evidence` 截图组在这里转成 `notes`（`kind=images`）；⑤ `index.json` 的 `meta.title/subtitle` 硬编码、`pages` 取上游 `meta.pages`、`topics/count` 重算，题目只留索引字段但**含 `search`**（故 7.6 MB）；⑥ `JSON.stringify(obj, null, 2)`，中文不转义、键序固定。
 
 幂等：输入不变时逐字节相同；但脚本**不删除**过期专题文件、**不检查**资产是否存在，靠自检兜底。
 
@@ -60,7 +60,7 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 
 ## 3.4 数据契约
 
-`index.json` = `{meta, topics[]}`（题目只含索引字段，含 `search`），`getStudyIndex()` 读取并模块级缓存；`backend/data/study/<topic.id>.json` = 单专题完整数据（含 `answer`/`evidence`），`getStudyTopic(id)` 读盘并按 mtime + size 缓存最近 6 篇。目录相对 `process.cwd()`。
+`index.json` = `{meta, topics[]}`（题目只含索引字段，含 `search`），`getStudyIndex()` 读取并模块级缓存；`backend/data/study/<topic.id>.json` = 单专题完整数据（含 `answer`/`notes`），`getStudyTopic(id)` 读盘并按 mtime + size 缓存最近 6 篇。目录相对 `process.cwd()`。
 
 ```json
 {"meta":{"pages":4120,"topics":42,"count":2521},
@@ -70,7 +70,7 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
      "summary":["…"],"note":"","pages":"p3–5","firstPage":3,"search":"…"}]}]}
 ```
 
-专题 JSON 多 `pdf:""`，题目多 `answer`、`evidence`。
+专题 JSON 多 `pdf:""`，题目多 `answer`、`notes`。
 
 | 专题字段 | 说明 |
 | --- | --- |
@@ -87,7 +87,7 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 | --- | --- |
 | `key` | `<id>/<qid>`（`jvm/q001`），跨专题唯一键 |
 | `no` | 题号（1 起） |
-| `id` | `q001` 起，**连续**且与数组顺序一致（证据文件名含它） |
+| `id` | `q001` 起，**连续**且与数组顺序一致（截图文件名含它） |
 | `title` | 题干原文逐字 |
 | `aliases` | 同义题面，可为空（当前 557 题无别名） |
 | `summary` | 要点提炼，通常 3–4 条 |
@@ -96,7 +96,7 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 | `firstPage` | 首个出处起始页 |
 | `search` | `title + aliases + summary + note + answer 纯文本` |
 | `answer` | 原文答案 Markdown，见下 |
-| `evidence` | 证据分组，见下 |
+| `notes` | 笔记分组，见下 |
 
 ### answer 的 Markdown 契约
 
@@ -118,29 +118,20 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 - **不要**在 JSON 里塞 `<span class='tk-*'>` 之类的 Pygments token；遗留的 `<pre class='code'>` 仍能被 `highlight_answer()` 兜底高亮。
 - PDF 编辑器自带的**行号不是正文**，增强时已剔除；`answer` 的文字仍然逐字可核对（见 3.6、3.7）。
 
-### evidence 结构
+### notes 结构
+
+一条笔记即一组截图或一段 Markdown：
 
 ```json
-[{"label":"原文出处","from":3,"to":5,
-  "files":[{"page":3,"file":"/study/topic-01-jvm/assets/ev/q001_0_3.jpg"}]}]
-```
-
-- 单出处 `label` 为 `原文出处`，多出处为 `出处 1`…`出处 N`（最大 32，见 `bigtech/q001`；`jvm/q005` 3 组、`os/q074` 7 组）。
-- 文件命名 `q<题号>_<rangeIndex>_<page>.jpg`（rangeIndex 0 起）；共 5762 张、0 缺失；每题至少一组。
-- **`files[].width` / `files[].height` 不在 JSON 里**：`backend/app/features/study/service.py` 在内存中按文件头补（`rendering/images.py` 同时给 `answer` 里 `/study/` 图片注入 `width/height`），只用于 `<img>` 预留版面。别把它们写进 `backend/data/study/*.json`（抽取会覆盖），也别手动维护。
-
-### notes 结构（后台编辑写入）
-
-后台改名/新增的题目保存为 `notes`，一条笔记即一组截图或一段 Markdown：
-
-```json
-[{"label":"笔记1","kind":"images","files":[{"file":"/study/topic-01-jvm/assets/ev/q001_0_3.jpg"}]},
+[{"label":"原文出处","kind":"images",
+  "files":[{"file":"/study/topic-01-jvm/assets/ev/q001_0_3.jpg"}]},
  {"label":"笔记2","kind":"markdown","markdown":"### 手写笔记\n\n- 要点"}]
 ```
 
-- 读取端 `backend/app/features/study/notes.py` 优先 `notes`，缺失时回退旧 `evidence`；重抽产生的 `evidence` 无需迁移。
-- `kind=images` 只用 `files[].file`；`kind=markdown` 只用 `markdown`，一条笔记不能混用。`markdown` 由 `render_answer()` 渲染。
-- 新笔记标题默认 `笔记1`、`笔记2` 递增，可手改；旧 `evidence` 的 `from`/`to`/`page` 只留在旧数据里，页面与后台不再显示页码。
+- 单出处 `label` 为 `原文出处`，多出处为 `出处 1`…`出处 N`（最大 32，见 `bigtech/q001`；`jvm/q005` 3 组、`os/q074` 7 组）；后台新建默认 `笔记1`、`笔记2` 递增，可手改。
+- 文件命名 `q<题号>_<rangeIndex>_<page>.jpg`（rangeIndex 0 起）；共 5762 张、0 缺失；每题至少一组截图笔记。
+- `kind=images` 只用 `files[].file`，来源页从文件名读取（增强流水线据此定位原文），JSON 不存页码；`kind=markdown` 只用 `markdown`，一条笔记不能混用；`markdown` 由 `render_answer()` 渲染。
+- **`files[].width` / `files[].height` 不在 JSON 里**：`backend/app/features/study/service.py` 在内存中按文件头补（`rendering/images.py` 同时给 `answer` 里 `/study/` 图片注入 `width/height`），只用于 `<img>` 预留版面。别把它们写进 `backend/data/study/*.json`（抽取会覆盖），也别手动维护。
 
 ### slug、id 与 URL
 
@@ -155,8 +146,8 @@ node skills/study-bank/scripts/extract-study.cjs   # 每个专题一行 + done: 
 ### 改字段前必读
 
 - 索引与专题是两套映射：同时改 `extract-study.cjs`、`backend/app/features/study/schemas.py` 与消费方（`frontend/src/features/study/*`、`backend/app/features/search/service.py`）。
-- `answer`/`evidence` 只在专题 JSON；塞进 index 会放大列表页开销。
-- 字段名是上游契约，改名会被下次抽取覆盖。
+- `answer`/`notes` 只在专题 JSON；塞进 index 会放大列表页开销。
+- 题目字段名以本仓库契约为准，重抽时由 `extract-study.cjs` 生成；新增字段需同时改抽取脚本与读取端。
 
 ## 3.5 新增/修改一道题的标准动作
 
@@ -190,13 +181,13 @@ backend/.venv/bin/python skills/study-bank/scripts/answer-to-markdown.py --write
 
 > 这套增强是「抽取后处理」：**`node skills/study-bank/scripts/extract-study.cjs` 会整体覆盖 `backend/data/study`，重抽后必须重跑**。行号剔除、代码行还原属于格式清理（不改变文字）；`verify.cjs` 用重建阶段记录的可见文字哈希兜底。`.wip-answers/` 是临时目录，不提交。
 
-`answer-to-markdown.py` 在写盘前会把每道题的新 Markdown 交给真实的 `render_answer()` 渲染，再逐块比对标题 / 段落 / 列表项 / 代码（含语言）/ 图片 / 表格单元格；任何不一致的题目保留原 HTML 并计入失败，退出码非 0。`--topic=jvm` 可只处理单个专题，`--check` 只验证不写盘。它只改 `answer` 字段，不动 `search`、`evidence` 与 `index.json`。
+`answer-to-markdown.py` 在写盘前会把每道题的新 Markdown 交给真实的 `render_answer()` 渲染，再逐块比对标题 / 段落 / 列表项 / 代码（含语言）/ 图片 / 表格单元格；任何不一致的题目保留原 HTML 并计入失败，退出码非 0。`--topic=jvm` 可只处理单个专题，`--check` 只验证不写盘。它只改 `answer` 字段，不动 `search`、`notes` 与 `index.json`。
 
 **应急：只在本仓库小修**（补 note/summary/截图；整题增删仍走上游，否则下次抽取全丢）：
 
-1. 改专题 JSON 对应字段；2. 同步改 `index.json` 的索引字段（其中无 `answer`/`evidence`）；3. 新题**只能追加末尾**，`id` 取 `q(count+1)`、`no` 同步，否则 qid 连续性、`key`、截图文件名全错位；4. 新截图放 `backend/data/study/<slug>/assets/ev/`，命名 `qNNN_<rangeIndex>_<page>.jpg`，`file` 写 `/study/…`；5. 重算 `search`；重启 dev（缓存）、硬刷新、跑自检。
+1. 改专题 JSON 对应字段；2. 同步改 `index.json` 的索引字段（其中无 `answer`/`notes`）；3. 新题**只能追加末尾**，`id` 取 `q(count+1)`、`no` 同步，否则 qid 连续性、`key`、截图文件名全错位；4. 新截图放 `backend/data/study/<slug>/assets/ev/`，命名 `qNNN_<rangeIndex>_<page>.jpg`，`file` 写 `/study/…`；5. 重算 `search`；重启 dev（缓存）、硬刷新、跑自检。
 
-写法细则：**题干**逐字还原（标点/重复问法都保留，与截图一致）；**aliases** 是原文其它问法，不与 title 重复；**summary** 是 3–4 条要点提炼，不是答案替代；**pages** 用 `p<from>–<to>`，`firstPage = evidence[0].from`；**answer** 整段搬上游 HTML，不重排/不改写；**search** 非空，规则=`title + aliases + summary + note + answer 纯文本`（`backend/app/features/search/service.py` 仅在 summary 为空时拿它兜底，仍须与正文同步）；**note** 只解释「原文为何如此」（空壳外链、错字/重复），不补知识。
+写法细则：**题干**逐字还原（标点/重复问法都保留，与截图一致）；**aliases** 是原文其它问法，不与 title 重复；**summary** 是 3–4 条要点提炼，不是答案替代；**pages** 用 `p<from>–<to>`，`firstPage` 取第一张截图文件名里的页码；**answer** 整段搬上游 HTML，不重排/不改写；**search** 非空，规则=`title + aliases + summary + note + answer 纯文本`（`backend/app/features/search/service.py` 仅在 summary 为空时拿它兜底，仍须与正文同步）；**note** 只解释「原文为何如此」（空壳外链、错字/重复），不补知识。
 
 ## 3.6 内容取舍约定
 
@@ -205,7 +196,7 @@ backend/.venv/bin/python skills/study-bank/scripts/answer-to-markdown.py --write
 3. **截图为证**：每题有对应页截图（红框圈题干），不裁剪、不 P 图；广告/页脚留在截图里正常。
 4. **多出处全保留**：如 `jvm/q005` 3 个出处、`os/q074` 7 个、`bigtech/q001` 32 个出处/22 个别名，答案与证据全给，不写「另见 pXX」。
 5. **原文自身问题照录**：错字、重复段落、只给外链的空壳答案保留，用 `note` 标注。
-6. **答案分层**：`summary`→`answer`→`evidence`→`note`，不跨层搬运。
+6. **答案分层**：`summary`→`answer`→`notes`→`note`，不跨层搬运。
 7. **消费层不二次清洗**：广告/页脚已在上游剔除，不「补回来」，也不按长度/关键词删正文。
 8. **不为好看删内容**：不删段落、不合并多题、不为通顺改标题，也不为排版把正文塞进代码块。行号、页脚等**抽取伪影**可清理；删字类修改默认只登记、不批量自动修。
 
@@ -228,7 +219,7 @@ backend/.venv/bin/python skills/study-bank/scripts/answer-to-markdown.py --write
     --disable-gpu --hide-scrollbars --window-size=1680,1100 --virtual-time-budget=8000 \
     --screenshot=/tmp/study-shots/jvm-q005.png http://localhost:5173/study/jvm/q005
   ```
-- **独立审计**：每批改动派两个只读 agent——① 抽 6–10 题把 `answer` 与 `evidence` 截图/上游 `dump.txt` 对照，报缺段/串题/改写；② 统计上游题目级 heading（通常 14.6pt）与含「？」行，确认无漏题。结论写进交付说明。
+- **独立审计**：每批改动派两个只读 agent——① 抽 6–10 题把 `answer` 与 `notes` 截图/上游 `dump.txt` 对照，报缺段/串题/改写；② 统计上游题目级 heading（通常 14.6pt）与含「？」行，确认无漏题。结论写进交付说明。
 
 ## 3.8 新增一个专题（PDF → 本仓库）的标准动作
 

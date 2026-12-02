@@ -36,14 +36,11 @@ def _question(no: int, title: str, page: int) -> dict[str, Any]:
         "pages": f"p{page}",
         "firstPage": page,
         "answer": f"<p>{title} 的答案</p>",
-        "evidence": [
+        "notes": [
             {
                 "label": "原文出处",
-                "from": page,
-                "to": page,
-                "files": [
-                    {"page": page, "file": f"/study/topic-01-demo/assets/ev/{qid}_0_{page}.jpg"}
-                ],
+                "kind": "images",
+                "files": [{"file": f"/study/topic-01-demo/assets/ev/{qid}_0_{page}.jpg"}],
             }
         ],
         "search": f"{title} 的答案",
@@ -56,8 +53,8 @@ def bank(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, list[tu
     (study_dir / "topic-01-demo" / "assets" / "ev").mkdir(parents=True)
     questions = [_question(1, "第一题", 3), _question(2, "第二题", 4), _question(3, "第三题", 5)]
     for question in questions:
-        for group in question["evidence"]:
-            for file in group["files"]:
+        for note in question["notes"]:
+            for file in note["files"]:
                 (
                     study_dir / "topic-01-demo" / "assets" / "ev" / Path(file["file"]).name
                 ).write_bytes(b"img")
@@ -91,7 +88,7 @@ def bank(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, list[tu
                     {
                         key: value
                         for key, value in question.items()
-                        if key != "answer" and key != "evidence"
+                        if key not in ("answer", "notes")
                     }
                     for question in questions
                 ],
@@ -215,7 +212,7 @@ def test_delete_middle_renumbers_and_renames_notes(
     assert topic["questions"][1]["title"] == "第三题"
     assert topic["questions"][1]["key"] == "demo/q002"
     assert (
-        topic["questions"][1]["evidence"][0]["files"][0]["file"]
+        topic["questions"][1]["notes"][0]["files"][0]["file"]
         == "/study/topic-01-demo/assets/ev/q002_0_5.jpg"
     )
     ev_dir = study_dir / "topic-01-demo" / "assets" / "ev"
@@ -236,7 +233,7 @@ def test_allows_question_without_notes(bank: tuple[Path, list[tuple[str, str]]])
     assert result.question.notes == []
 
 
-def test_saves_markdown_note_and_drops_legacy_evidence(
+def test_saves_markdown_note(
     bank: tuple[Path, list[tuple[str, str]]],
 ) -> None:
     study_dir, _ = bank
@@ -254,7 +251,7 @@ def test_saves_markdown_note_and_drops_legacy_evidence(
 
     topic = json.loads((study_dir / "demo.json").read_text(encoding="utf-8"))
     question = topic["questions"][0]
-    assert "evidence" not in question
+    assert [note["kind"] for note in question["notes"]] == ["markdown"]
     assert question["notes"][0]["markdown"].startswith("## 手写笔记")
 
 

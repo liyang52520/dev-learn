@@ -323,7 +323,7 @@ function expectedVisible(blocks, matchInfo) {
 
 function pageRangeOf(question) {
   const pages = [...lib.pagesOfQuestion(question)];
-  if (!pages.length) throw new Error('题目没有 evidence 页码');
+  if (!pages.length) throw new Error('题目没有笔记页码');
   return { minPage: Math.min(...pages), maxPage: Math.max(...pages) };
 }
 

@@ -136,7 +136,6 @@ def update_question(topic_id: str, qid: str, payload: QuestionWrite) -> Question
     topic = _topic_or_404(topic_id)
     _, question = _question_at(topic, qid)
     question.update(fields.validate_question(topic, payload))
-    question.pop("evidence", None)
     topic["count"] = len(topic["questions"])
     _save_topic_and_index(topic)
 

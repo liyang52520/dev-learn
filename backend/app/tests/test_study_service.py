@@ -38,9 +38,9 @@ def test_question_detail_has_answer_and_notes() -> None:
     question = service.get_question(topic_id, qid)
     assert question.id == qid
     assert question.answer.strip()
-    assert question.notes, "每题至少一条笔记（旧数据的截图组按图笔记读取）"
+    assert question.notes, "每题至少一条截图笔记"
     images = [note for note in question.notes if note.kind == "images"]
-    assert images, "旧 evidence 结构应被读成图片笔记"
+    assert images, "每题至少一条截图笔记"
     assert all(file.file.startswith("/study/") for note in images for file in note.files)
     assert all(file.width and file.height for note in images for file in note.files), (
         "笔记截图必须带宽高，避免 CLS"

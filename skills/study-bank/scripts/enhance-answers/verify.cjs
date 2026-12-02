@@ -2,7 +2,7 @@
 
 /**
  * 题库答案增强后的独立自检：
- *   1. JSON 结构与题号/证据/图片契约（沿用 AGENTS 3.7 的检查项）；
+ *   1. JSON 结构与题号/笔记截图/图片契约（沿用 AGENTS 3.7 的检查项）；
  *   2. 代码块契约：统一为 <pre class='code' data-lang='…'><code>…</code></pre>，
  *      无旧 token span（.cl / tk-*），语言在白名单内；
  *   3. 逐字保真：answer 去空白后的可见文字哈希，必须等于重建阶段记录的期望哈希
@@ -31,7 +31,7 @@ const stats = {
   searchMismatch: 0,
   hashMismatch: 0,
   contractErrors: 0,
-  evidenceMissing: 0,
+  noteFilesMissing: 0,
   imageMissing: 0,
 };
 
@@ -134,13 +134,15 @@ function main() {
         fail('search-index', question.key, 'index.json 的 search 与专题 JSON 不一致');
       }
 
-      if (!question.evidence || !question.evidence.length) fail('evidence', question.key, 'evidence 为空');
-      for (const group of question.evidence || []) {
-        for (const file of group.files || []) {
-          if (!String(file.file).startsWith('/study/')) fail('evidence', question.key, `证据路径未重写：${file.file}`);
+      if ('evidence' in question) fail('contract', question.key, '残留旧 evidence 字段');
+      const imageNotes = (question.notes || []).filter((note) => note.kind === 'images');
+      if (!imageNotes.length) fail('notes', question.key, '缺少截图笔记');
+      for (const note of imageNotes) {
+        for (const file of note.files || []) {
+          if (!String(file.file).startsWith('/study/')) fail('notes', question.key, `截图路径未重写：${file.file}`);
           if (!fs.existsSync(path.join(lib.ROOT, 'backend', 'data', file.file))) {
-            stats.evidenceMissing += 1;
-            fail('evidence', question.key, `证据截图缺失：${file.file}`);
+            stats.noteFilesMissing += 1;
+            fail('notes', question.key, `截图缺失：${file.file}`);
           }
         }
       }
@@ -167,7 +169,7 @@ function main() {
     fs.writeFileSync(path.join(lib.WIP_DIR, 'verify-failures.json'), `${JSON.stringify(failures, null, 2)}\n`);
     process.exit(1);
   }
-  console.log('OK：结构 / 代码块契约 / 文字保真 / search / 证据截图 全部通过');
+  console.log('OK：结构 / 代码块契约 / 文字保真 / search / 笔记截图 全部通过');
 }
 
 main();

@@ -340,13 +340,22 @@ function isCodeLine(line, baseX0) {
   return false;
 }
 
-/** 页码范围：答案所有 evidence 组覆盖的页（含首尾）。 */
+/** 页码集合：截图文件名里的来源页（`q001_0_14.jpg` → 14）。 */
 function pagesOfQuestion(question) {
   const pages = new Set();
-  for (const group of question.evidence || []) {
-    for (let p = group.from; p <= group.to; p += 1) pages.add(p);
+  for (const note of question.notes || []) {
+    for (const file of note.files || []) {
+      const page = pageOfFile(file.file);
+      if (page > 0) pages.add(page);
+    }
   }
   return pages;
+}
+
+/** 从 `q001_0_14.jpg` 解出页码 14。 */
+function pageOfFile(file) {
+  const match = String(file || '').match(/_(\d+)\.[a-z]+$/i);
+  return match ? Number(match[1]) : 0;
 }
 
 function posAfter(pos) {
