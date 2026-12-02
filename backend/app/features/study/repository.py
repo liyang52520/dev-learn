@@ -15,7 +15,7 @@ from app.core.errors import AppError
 from app.core.paths import safe_join
 
 _lock = threading.RLock()
-_index_cache: dict[str, Any] | None = None
+_index_cache: tuple[tuple[int, int], dict[str, Any]] | None = None
 _topic_cache: OrderedDict[str, tuple[tuple[int, int], dict[str, Any]]] = OrderedDict()
 _TOPIC_LIMIT = 6
 
@@ -32,11 +32,19 @@ def topic_file(topic_id: str) -> Path:
 
 
 def load_index() -> dict[str, Any]:
+    """按 mtime + size 缓存索引；数据仓库同步或后台改题后能立即读到新内容。"""
     global _index_cache
+    file = index_file()
+    stat = file.stat()
+    stamp = (stat.st_mtime_ns, stat.st_size)
     with _lock:
-        if _index_cache is None:
-            _index_cache = json.loads(index_file().read_text(encoding="utf-8"))
-        return _index_cache
+        cached = _index_cache
+        if cached and cached[0] == stamp:
+            return cached[1]
+    data: dict[str, Any] = json.loads(file.read_text(encoding="utf-8"))
+    with _lock:
+        _index_cache = (stamp, data)
+    return data
 
 
 def load_topic(topic_id: str) -> dict[str, Any] | None:
@@ -94,8 +102,10 @@ def write_topic(topic_id: str, data: dict[str, Any]) -> None:
 def write_index(data: dict[str, Any]) -> None:
     global _index_cache
     with _lock:
-        _write_json(index_file(), data)
-        _index_cache = data
+        file = index_file()
+        _write_json(file, data)
+        stat = file.stat()
+        _index_cache = ((stat.st_mtime_ns, stat.st_size), data)
 
 
 def reset() -> None:

@@ -262,7 +262,8 @@ npm run typecheck && npm run lint && npm run test && npm run build
 **规模**
 
 5. 手写文件 ≤300 行；页面组件 ≤150 行；组件 ≤200 行；CSS ≤300 行。超出就拆 hook 或子组件。
-   `features/chat` 是从 chat-demo 整体移植的对话模块，暂由 `check_structure.py` 豁免行数检查，后续再按域拆分。
+   `features/chat` 已按域拆分（状态、持久化、生命周期、发送、流式、历史导入），仅少数样式文件在
+   `check_structure.py` 中逐条登记豁免；新增文件一律按上面的行数上限检查。
 
 **后端**
 
@@ -340,7 +341,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 
 | 部分 | 位置 |
 | --- | --- |
-| 前端 | `frontend/src/features/chat/`（移植自 chat-demo，保留上游结构） |
+| 前端 | `frontend/src/features/chat/`（移植自 chat-demo，已按域拆分） |
 | 全页 / 悬浮窗 | `ChatPage.tsx`、`ChatDock.tsx`、`ChatOverlay.tsx` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts` |
 | 后台设置 | `frontend/src/features/admin/AdminChatPage.tsx`（API Key、朗读/位置、对话数据） |

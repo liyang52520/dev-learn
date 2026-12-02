@@ -17,8 +17,14 @@ ANY_FEATURE = re.compile(r"from app\.features\.([a-z_]+)")
 FORBIDDEN = re.compile(r"^(utils|helpers|common|misc)([._/]|$)")
 SKIP_DIRS = {"__pycache__", "node_modules", "dist", "tests"}
 SKIP_FILES = {"api.d.ts"}
-# features/chat 是从 chat-demo 整体移植的对话模块，先保持上游结构，后续按域拆分后再纳入行数检查
-SIZE_EXEMPT = ("frontend/src/features/chat",)
+# features/chat 已按域拆分；仅少数样式文件超过 300 行，暂缓处理并在此精确登记
+SIZE_EXEMPT = (
+    "frontend/src/features/chat/components/markdown/highlight.css",
+    "frontend/src/features/chat/components/markdown/markdown.css",
+    "frontend/src/features/chat/components/chatInput/ChatInput.module.css",
+    "frontend/src/features/chat/components/messages/ReadingBars.module.css",
+    "frontend/src/features/chat/components/messages/ReplyArea.module.css",
+)
 
 problems: list[str] = []
 

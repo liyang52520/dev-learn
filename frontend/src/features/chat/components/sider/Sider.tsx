@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslate } from '../../i18n/index'
 import {
   IconPanelLeftOutline16,
@@ -8,16 +8,14 @@ import {
 } from '../base/icons'
 import { DeepSeekLogo } from '../base/DeepSeekLogo'
 import { setSiderCollapsed } from '../../services/settings'
-import { groupSessions } from '../../services/chat/sessionGroups'
-import { newChat, removeSession, useChatStore } from '../../services/chat/store'
+import { newChat, useChatStore } from '../../services/chat/store'
 import type { SessionSummary } from '../../services/chat/types'
-import { Button } from '../base/Button'
 import { IconButton } from '../base/IconButton'
-import { Modal } from '../base/Modal'
-import { showToast } from '../base/toastState'
 import { Tooltip } from '../base/Tooltip'
 import { closeMobileSider, useMobileSider } from './mobileSiderState'
+import { DeleteSessionModal } from './DeleteSessionModal'
 import { SessionItem } from './SessionItem'
+import { useSessionGroups } from './useSessionGroups'
 import styles from './Sider.module.css'
 
 /** 官方的会话分组图标：伪装页分组标题右侧的筛选入口 */
@@ -48,34 +46,8 @@ export const Sider = ({
   const t = useTranslate()
   const sessions = useChatStore((state) => state.sessions)
   const activeId = useChatStore((state) => state.activeId)
-  const [now, setNow] = useState(Date.now)
-  const groups = useMemo(() => groupSessions(sessions, now, t), [sessions, now, t])
+  const groups = useSessionGroups(sessions)
   const [deleting, setDeleting] = useState<SessionSummary | null>(null)
-  const [deletePending, setDeletePending] = useState(false)
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
-    const refresh = () => {
-      clearTimeout(timer)
-      const time = Date.now()
-      setNow(time)
-      const midnight = new Date(time).setHours(24, 0, 0, 0)
-      timer = setTimeout(refresh, midnight - time)
-    }
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        refresh()
-      }
-    }
-    refresh()
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    window.addEventListener('focus', refresh)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [])
 
   const startNew = () => {
     newChat()
@@ -166,41 +138,7 @@ export const Sider = ({
         </div>
       </div>
       {deleting ? (
-        <Modal
-          title={t('deleteSessionModalContentTitle')}
-          onClose={() => {
-            if (!deletePending) {
-              setDeleting(null)
-            }
-          }}
-          footer={
-            <>
-              <Button variant="outlined" disabled={deletePending} onClick={() => setDeleting(null)}>
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="danger"
-                disabled={deletePending}
-                onClick={async () => {
-                  setDeletePending(true)
-                  try {
-                    if (await removeSession(deleting.id)) {
-                      setDeleting(null)
-                    } else {
-                      showToast({ key: 'sessionDeleteFailed', type: 'error' })
-                    }
-                  } finally {
-                    setDeletePending(false)
-                  }
-                }}
-              >
-                {t('delete')}
-              </Button>
-            </>
-          }
-        >
-          {t('deleteSessionWithFilesDescription')}
-        </Modal>
+        <DeleteSessionModal session={deleting} onClose={() => setDeleting(null)} />
       ) : null}
     </div>
   )

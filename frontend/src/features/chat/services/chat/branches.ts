@@ -14,23 +14,33 @@ export const normalizeSession = (session: Session): Session =>
         })),
       }
 
+/** 会话对象按不可变方式更新，可安全按对象身份缓存当前分支路径。 */
+const visibleCache = new WeakMap<Session, Message[]>()
+
 /** 展示内容与请求上下文共用当前选中的分支路径。 */
 export const getVisibleMessages = (session: Session): Message[] => {
+  const cached = visibleCache.get(session)
+  if (cached) {
+    return cached
+  }
+  let path: Message[]
   if (session.rootMessageId === undefined) {
-    return session.messages
-  }
-  const byId = new Map(session.messages.map((message) => [message.id, message]))
-  const path: Message[] = []
-  let id = session.rootMessageId
-  while (id) {
-    const message = byId.get(id)
-    if (!message) {
-      break
+    path = session.messages
+  } else {
+    const byId = new Map(session.messages.map((message) => [message.id, message]))
+    path = []
+    let id = session.rootMessageId
+    while (id) {
+      const message = byId.get(id)
+      if (!message) {
+        break
+      }
+      path.push(message)
+      byId.delete(id)
+      id = message.selectedChildId ?? null
     }
-    path.push(message)
-    byId.delete(id)
-    id = message.selectedChildId ?? null
   }
+  visibleCache.set(session, path)
   return path
 }
 

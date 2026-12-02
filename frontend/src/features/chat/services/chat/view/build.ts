@@ -1,91 +1,21 @@
-/* eslint-disable max-lines -- 移植自 chat-demo，按现有规范后续再按域拆分 */
-import { translate } from '../../i18n/index'
 import type {
   ServerToolKind,
   TextCitation,
   WebFetchToolResultBlock,
   WebSearchResult,
   WebSearchToolResultBlock,
-} from '../api/types'
-import type { AssistantMessage, ThinkingPart } from './types'
-
-/**
- * 由回复的内容块推导界面需要的结构：思考与工具步骤的时间线、带引用角标的正文、可引用的来源列表。
- * 只做纯计算，不改动内容块（内容块要原样回传）。
- */
-
-export type Source = {
-  url: string
-  title: string
-  /** 优先使用服务端站点名，没有时使用域名（去掉 www.） */
-  siteName: string
-  /** 搜索结果为 RFC 3339，阅读链接为爬虫提取的原始日期 */
-  publishedAt: string | null
-  /** 明文摘要与站点图标；缺少元数据时为 null */
-  snippet: string | null
-  siteIcon: string | null
-  /** 引用角标与搜索结果列表上的编号，从 1 开始 */
-  index: number
-}
-
-export type ToolStatus = 'wip' | 'done' | 'failed'
-
-export const isDeepSearchKind = (kind: ServerToolKind) =>
-  kind === 'deep_search' || kind === 'deep_image_search'
-
-export const isImageSearchKind = (kind: ServerToolKind) =>
-  kind === 'image_search' || kind === 'deep_image_search'
-
-export type SearchStep = {
-  type: 'search'
-  /** 该步骤首次调用的 ID，空查询的图搜也有稳定标识 */
-  key: string
-  kind: ServerToolKind
-  queries: string[]
-  results: Source[]
-  status: ToolStatus
-}
-
-export type PageItem = {
-  id: string
-  url: string
-  title: string
-  status: ToolStatus
-}
-
-export type OpenStep = { type: 'open'; pages: PageItem[] }
-
-export type FindStep = {
-  type: 'find'
-  patterns: { id: string; pattern: string; status: ToolStatus }[]
-}
-
-export type ReadLinkStep = { type: 'read_link'; links: PageItem[] }
-
-export type ThinkingStep = { type: 'thinking'; key: string; blocks: ThinkingPart[] }
-
-/** 工具调用前输出的说明文字 */
-export type PreambleStep = { type: 'text'; key: string; markdown: string }
-
-export type Step = SearchStep | OpenStep | FindStep | ReadLinkStep | ThinkingStep | PreambleStep
-
-export type ReplyView = {
-  steps: Step[]
-  /** 最后一个思考或工具块之后的正文；markdown 里在引用处插入了 [citation:N] */
-  answer: { markdown: string; text: string } | null
-  /** 正文引用可指向的全部来源，按编号排列 */
-  sources: Source[]
-  /** 搜索到的网页（去重），用于底部汇总与搜索结果列表 */
-  searchResults: Source[]
-}
-
-export const getSiteName = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-}
+} from '../../api/types'
+import type { AssistantMessage } from '../types'
+import { getSiteName, isDeepSearchKind } from './types'
+import type {
+  PageItem,
+  ReplyView,
+  SearchStep,
+  Source,
+  Step,
+  ThinkingStep,
+  ToolStatus,
+} from './types'
 
 const getStatus = (
   result: WebSearchToolResultBlock | WebFetchToolResultBlock | undefined,
@@ -345,57 +275,4 @@ export const buildReplyView = (reply: AssistantMessage, streaming: boolean): Rep
     sources: registry.list,
     searchResults,
   }
-}
-
-/** 思考总用时（秒）：各思考块用时之和，至少 1 秒；有块缺少用时时返回 null。 */
-export const getTotalThinkingSeconds = (steps: Step[], now: number) => {
-  let total = 0
-  for (const step of steps) {
-    if (step.type === 'thinking') {
-      for (const block of step.blocks) {
-        if (block.elapsedSeconds !== undefined) {
-          total += block.elapsedSeconds * 1000
-          continue
-        }
-        if (block.startedAt === undefined) {
-          return null
-        }
-        total += (block.endedAt ?? now) - block.startedAt
-      }
-    }
-  }
-  return Math.max(1, Math.round(total / 1000))
-}
-
-/** 折叠区标题 */
-export const getAreaTitle = (
-  view: ReplyView,
-  streaming: boolean,
-  now: number,
-  hasResponse = view.answer !== null
-) => {
-  if (hasResponse) {
-    const count = getTotalThinkingSeconds(view.steps, now)
-    if (count === null) {
-      return translate('thinkingSwitch')
-    }
-    return translate(count === 1 ? 'messageThinkDuration' : 'messageThinkDurationPlural', { count })
-  }
-  if (!streaming) {
-    return translate('messageThinkStopped')
-  }
-  const last = view.steps.at(-1)
-  if (last?.type === 'search' && last.status === 'wip') {
-    return translate(isImageSearchKind(last.kind) ? 'imageSearching' : 'deepSearchSearching')
-  }
-  if (
-    (last?.type === 'open' && last.pages.some((page) => page.status === 'wip')) ||
-    (last?.type === 'find' && last.patterns.some((item) => item.status === 'wip'))
-  ) {
-    return translate('groupTitleToolOpen')
-  }
-  if (last?.type === 'read_link' && last.links.some((link) => link.status === 'wip')) {
-    return translate('readingLink')
-  }
-  return translate('messageThinking')
 }
