@@ -29,9 +29,14 @@
 .admin-mark {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 7px;
   display: block;
   flex: none;
+  box-shadow: 0 0 0 1px rgba(17, 20, 26, 0.06);
+}
+
+html.dark .admin-mark {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .admin-brand strong {

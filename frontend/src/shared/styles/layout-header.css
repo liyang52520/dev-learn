@@ -41,10 +41,15 @@
 .brand-mark {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: 7px;
   display: block;
   flex: none;
-  box-shadow: 0 5px 14px -7px rgba(54, 89, 227, 0.75);
+  /* 图标自带深色底，深色主题下补一圈细描边，避免和页头糊在一起 */
+  box-shadow: 0 0 0 1px rgba(17, 20, 26, 0.06);
+}
+
+html.dark .brand-mark {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .brand-text {

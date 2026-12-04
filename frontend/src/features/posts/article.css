@@ -118,8 +118,13 @@
 .aside-mark {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 9px;
   display: block;
+  box-shadow: 0 0 0 1px rgba(17, 20, 26, 0.06);
+}
+
+html.dark .aside-mark {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .aside-author p {

@@ -74,6 +74,8 @@ _ROOT_ICONS = {
     "favicon-32x32.png": "image/png",
     "favicon-192x192.png": "image/png",
     "apple-touch-icon.png": "image/png",
+    # 页面内的品牌标记，与标签页图标同源。
+    "brand-mark.png": "image/png",
 }
 
 # 已下线的站点图标：浏览器缓存里可能还留着旧链接。

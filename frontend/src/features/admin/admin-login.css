@@ -42,8 +42,10 @@
 .login-mark {
   width: 46px;
   height: 46px;
-  border-radius: 13px;
+  border-radius: 11px;
   display: block;
+  /* 登录页海报本身就是深色渐变，只留一圈极淡描边区分边界 */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 .login-kicker {
