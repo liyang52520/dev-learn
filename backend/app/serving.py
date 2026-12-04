@@ -45,17 +45,11 @@ def mount_site(app: FastAPI) -> None:
 def _mount_spa(app: FastAPI) -> None:
     index_file = settings.dist_dir / "index.html"
 
-    @app.get("/favicon.svg", include_in_schema=False, response_model=None)
-    def favicon() -> FileResponse | JSONResponse:
-        """站点图标在 dist 根目录，必须单独返回，否则会被 SPA 回退成 HTML。"""
-        icon = settings.dist_dir / "favicon.svg"
-        if icon.is_file():
-            return FileResponse(
-                icon,
-                media_type="image/svg+xml",
-                headers={"cache-control": "public, max-age=86400"},
-            )
-        return _spa_response(index_file)
+    # 站点图标在 dist 根目录，必须单独返回，否则会被 SPA 回退成 HTML。
+    for name, media_type in _ROOT_ICONS.items():
+        app.get(f"/{name}", include_in_schema=False, response_model=None)(
+            _icon_route(name, media_type)
+        )
 
     @app.get("/study/{path:path}", include_in_schema=False, response_model=None)
     def study_asset(path: str) -> FileResponse | JSONResponse:
@@ -69,7 +63,37 @@ def _mount_spa(app: FastAPI) -> None:
     def spa(path: str) -> FileResponse | JSONResponse:
         if path.startswith(("api/", "assets/")):
             return JSONResponse(error_body("not_found", "接口不存在"), status_code=404)
+        if path in _GONE_ICONS:
+            # 旧图标已换成 PNG/ICO；缓存里残留的链接不该拿到一份 HTML。
+            return JSONResponse(error_body("not_found", "资源不存在"), status_code=404)
         return _spa_response(index_file)
+
+
+_ROOT_ICONS = {
+    "favicon.ico": "image/x-icon",
+    "favicon-32x32.png": "image/png",
+    "favicon-192x192.png": "image/png",
+    "apple-touch-icon.png": "image/png",
+}
+
+# 已下线的站点图标：浏览器缓存里可能还留着旧链接。
+_GONE_ICONS = {"favicon.svg"}
+
+
+def _icon_route(name: str, media_type: str) -> Callable[[], FileResponse | JSONResponse]:
+    """图标按文件名分路由；文件缺失时仍回 SPA，避免部署漏构建直接 404。"""
+
+    def handler() -> FileResponse | JSONResponse:
+        icon = settings.dist_dir / name
+        if icon.is_file():
+            return FileResponse(
+                icon,
+                media_type=media_type,
+                headers={"cache-control": "public, max-age=86400"},
+            )
+        return _spa_response(settings.dist_dir / "index.html")
+
+    return handler
 
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}

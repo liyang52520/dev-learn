@@ -2,7 +2,7 @@ type BrandMarkProps = {
   className?: string
 }
 
-// 站点标记：与 public/favicon.svg 同一套字形轮廓，避免各系统字体差异
+// 站点标记：页面内的 YG 字形标记，用 SVG 保证各系统字体一致（浏览器标签页图标是 public 下的位图）
 export function BrandMark({ className }: BrandMarkProps) {
   return (
     <svg className={className} viewBox="0 0 64 64" role="img" aria-label="YG" focusable="false">
