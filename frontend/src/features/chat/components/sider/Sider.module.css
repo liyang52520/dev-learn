@@ -8,6 +8,8 @@
   padding: 6px 12px 0;
   border-right: 1px solid var(--dsw-alias-border-l1);
   background-color: var(--dsw-specific-sidebar-fill);
+  /* 收起时保留挂载，靠宽度与透明度过渡（见 siderMotion.module.css） */
+  overflow: hidden;
 }
 
 .top {
@@ -206,16 +208,6 @@
     0 6px 6px 0 rgba(106, 111, 117, 0.1);
 }
 
-.collapsed {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 12px 0 0 16px;
-}
 
 .collapsedGroup {
   display: flex;
@@ -228,20 +220,6 @@
   border: 1px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-layer-3);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-}
-
-.drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 800;
-}
-
-.drawerMask {
-  position: absolute;
-  inset: 0;
-  z-index: 799;
 }
 
 .mobile {

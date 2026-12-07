@@ -1,0 +1,90 @@
+/* 侧栏、抽屉与收起按钮的开合动效，独立成文件以免 Sider.module.css 超出 300 行 */
+
+.sider {
+  transition:
+    width var(--ds-transition-duration-slow) var(--ds-ease-in-out),
+    padding var(--ds-transition-duration-slow) var(--ds-ease-in-out),
+    opacity var(--ds-transition-duration) var(--ds-ease-in-out),
+    border-right-width var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.sider > * {
+  transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+/* 收起态：宽度归零、内容淡出并禁止交互；撑满的子元素必须一起收窄。
+   用两个类提高优先级，才能压过 Sider.module.css 里的基础宽度与内边距 */
+.sider.collapsed {
+  width: 0;
+  padding-right: 0;
+  padding-left: 0;
+  /* 边框宽度也要归零，否则收起后仍留 1px */
+  border-right-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sider.collapsed > * {
+  min-width: 0;
+  opacity: 0;
+}
+
+.collapsedButtons {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 0 16px;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+  transition:
+    opacity var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+/* 侧栏收起后才出现；过渡与侧栏的宽度动画同时进行，看起来像按钮被让出来 */
+.collapsedButtonsShown {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 800;
+  /* 抽屉从左侧滑入，收起时反向滑出（关闭动画期间仍挂在树上） */
+  transform: translateX(-100%);
+  transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+.drawerOpen {
+  transform: translateX(0);
+}
+
+.drawerMask {
+  position: absolute;
+  inset: 0;
+  z-index: 799;
+  /* 抽屉常挂载，关闭时遮罩不能挡住页面点击；外观保持原来的透明，只负责接点击 */
+  pointer-events: none;
+}
+
+.drawerMaskOpen {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sider,
+  .sider > *,
+  .collapsedButtons,
+  .drawer {
+    transition: none;
+  }
+}

@@ -9,7 +9,6 @@ import {
   selectSession,
   useChatStore,
 } from '../services/chat/store'
-import { SearchPanel } from '../components/search/SearchPanel'
 import { closeSearchPanel } from '../components/search/searchPanelState'
 import { SessionView } from '../components/session/SessionView'
 import { MobileHeader } from '../components/session/MobileHeader'
@@ -19,9 +18,8 @@ import { showToast } from '../components/base/toastState'
 import { onUploadNotice } from '../services/attachments'
 import { Button } from '../components/base/Button'
 import { stopReadAloud } from '../services/speech/readAloud'
-import { CollapsedSider } from '../components/sider/CollapsedSider'
+import { ChatFrame } from '../components/frame/ChatFrame'
 import { closeMobileSider } from '../components/sider/mobileSiderState'
-import { MobileSider, Sider } from '../components/sider/Sider'
 import { SessionSearchDialog } from '../components/sider/SessionSearchDialog'
 import styles from './App.module.css'
 
@@ -86,14 +84,13 @@ export const App = () => {
 
   return (
     <>
-      <div ref={frameRef} className={styles.frame}>
-        {isMobile ? (
-          <MobileSider onSearch={() => setSessionSearchOpen(true)} />
-        ) : siderCollapsed ? null : (
-          <Sider onSearch={() => setSessionSearchOpen(true)} />
-        )}
-        <main className={styles.main}>
-          {saveError ? (
+      <ChatFrame
+        frameRef={frameRef}
+        isMobile={isMobile}
+        collapsed={siderCollapsed}
+        onSearch={() => setSessionSearchOpen(true)}
+        notice={
+          saveError ? (
             <div className={styles.saveError} role="alert">
               <span>{t('sessionSaveFailed')}</span>
               <Button
@@ -105,49 +102,46 @@ export const App = () => {
                 {t('retry')}
               </Button>
             </div>
-          ) : null}
-          <div className={styles.content}>
-            {siderCollapsed ? <CollapsedSider /> : null}
-            {!ready || (activeId !== null && !session) ? (
-              <div className={styles.loadingView}>
-                {isMobile ? <MobileHeader /> : null}
-                <div className={styles.loadingState} role="status" aria-live="polite">
-                  <span>
-                    {(!ready ? initError : sessionLoadError)
-                      ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
-                      : t('sessionLoading')}
-                  </span>
-                  {(!ready ? initError : sessionLoadError) ? (
-                    <Button
-                      variant="outlined"
-                      size="m"
-                      onClick={() => {
-                        if (!ready) {
-                          void initChat()
-                        } else if (activeId !== null) {
-                          selectSession(activeId)
-                        }
-                      }}
-                    >
-                      {t('retry')}
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ) : session ? (
-              <SessionView
-                session={session}
-                streaming={streaming}
-                siderCollapsed={siderCollapsed}
-                quickNav
-              />
-            ) : (
-              <Welcome />
-            )}
+          ) : null
+        }
+      >
+        {!ready || (activeId !== null && !session) ? (
+          <div className={styles.loadingView}>
+            {isMobile ? <MobileHeader /> : null}
+            <div className={styles.loadingState} role="status" aria-live="polite">
+              <span>
+                {(!ready ? initError : sessionLoadError)
+                  ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
+                  : t('sessionLoading')}
+              </span>
+              {(!ready ? initError : sessionLoadError) ? (
+                <Button
+                  variant="outlined"
+                  size="m"
+                  onClick={() => {
+                    if (!ready) {
+                      void initChat()
+                    } else if (activeId !== null) {
+                      selectSession(activeId)
+                    }
+                  }}
+                >
+                  {t('retry')}
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </main>
-        <SearchPanel />
-      </div>
+        ) : session ? (
+          <SessionView
+            session={session}
+            streaming={streaming}
+            siderCollapsed={siderCollapsed}
+            quickNav
+          />
+        ) : (
+          <Welcome />
+        )}
+      </ChatFrame>
       <Toast />
       <SessionSearchDialog
         open={sessionSearchOpen}

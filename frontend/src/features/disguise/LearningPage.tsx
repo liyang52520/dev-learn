@@ -3,11 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChatSurface } from '../chat/ChatSurface'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from '../chat/app/viewport'
 import { ChatContextBridge } from '../chat/context/ChatContextBridge'
-import { CollapsedSider } from '../chat/components/sider/CollapsedSider'
+import { ChatFrame } from '../chat/components/frame/ChatFrame'
 import { closeMobileSider } from '../chat/components/sider/mobileSiderState'
-import { MobileSider, Sider } from '../chat/components/sider/Sider'
 import { SessionSearchDialog } from '../chat/components/sider/SessionSearchDialog'
-import { SearchPanel } from '../chat/components/search/SearchPanel'
 import { closeSearchPanel } from '../chat/components/search/searchPanelState'
 import { SessionView } from '../chat/components/session/SessionView'
 import { Welcome } from '../chat/components/session/Welcome'
@@ -103,42 +101,37 @@ export default function LearningPage() {
 
   return (
     <ChatSurface className={styles.page}>
-      <div ref={frameRef} className={styles.frame}>
-        {isMobile ? (
-          <MobileSider onSearch={() => setSearchOpen(true)} official />
-        ) : siderCollapsed ? null : (
-          <Sider onSearch={() => setSearchOpen(true)} official />
-        )}
-        <main className={styles.main}>
-          <div className={styles.content}>
-            {siderCollapsed ? <CollapsedSider /> : null}
-            {!ready || (activeId !== null && !session) ? (
-              <div className={styles.loadingState} role="status" aria-live="polite">
-                {LOADING_TEXT[
-                  !ready ? (initError ? 'listError' : 'list') : (
-                    sessionLoadError ? 'detailError' : 'detail'
-                  )
-                ]}
-              </div>
-            ) : session ? (
-              <SessionView
-                session={session}
-                streaming={learning ? typing : chatStreaming}
-                siderCollapsed={siderCollapsed}
-                learning={learning}
-                quickNav
-                renderExtra={learning ? renderExtra : undefined}
-                onAttach={sessionId ? () => attachCard(sessionId) : undefined}
-                onSend={sessionId ? () => submitLearning(sessionId) : undefined}
-                busy={typing}
-              />
-            ) : (
-              <Welcome />
-            )}
+      <ChatFrame
+        frameRef={frameRef}
+        isMobile={isMobile}
+        collapsed={siderCollapsed}
+        official
+        onSearch={() => setSearchOpen(true)}
+      >
+        {!ready || (activeId !== null && !session) ? (
+          <div className={styles.loadingState} role="status" aria-live="polite">
+            {LOADING_TEXT[
+              !ready ? (initError ? 'listError' : 'list') : (
+                sessionLoadError ? 'detailError' : 'detail'
+              )
+            ]}
           </div>
-        </main>
-        <SearchPanel />
-      </div>
+        ) : session ? (
+          <SessionView
+            session={session}
+            streaming={learning ? typing : chatStreaming}
+            siderCollapsed={siderCollapsed}
+            learning={learning}
+            quickNav
+            renderExtra={learning ? renderExtra : undefined}
+            onAttach={sessionId ? () => attachCard(sessionId) : undefined}
+            onSend={sessionId ? () => submitLearning(sessionId) : undefined}
+            busy={typing}
+          />
+        ) : (
+          <Welcome />
+        )}
+      </ChatFrame>
       {/* 学习会话正文划词追问：不开悬浮窗，直接切到归属本页的历史对话或新建对话 */}
       {learning ? (
         <ChatContextBridge conversation scopeKeyForMessage={learningQuestionScope} />

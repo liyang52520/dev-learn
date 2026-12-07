@@ -16,6 +16,7 @@ import { closeMobileSider, useMobileSider } from './mobileSiderState'
 import { DeleteSessionModal } from './DeleteSessionModal'
 import { SessionItem } from './SessionItem'
 import { useSessionGroups } from './useSessionGroups'
+import motion from './siderMotion.module.css'
 import styles from './Sider.module.css'
 
 /** 官方的会话分组图标：伪装页分组标题右侧的筛选入口 */
@@ -37,11 +38,14 @@ export const Sider = ({
   mobile = false,
   onSearch,
   official = false,
+  collapsed = false,
 }: {
   mobile?: boolean
   onSearch: () => void
   /** 伪装学习页：按官方布局显示字标、整行新对话按钮与分组图标 */
   official?: boolean
+  /** 桌面端收起：保留挂载，宽度归零做过渡，收起后不可交互 */
+  collapsed?: boolean
 }) => {
   const t = useTranslate()
   const sessions = useChatStore((state) => state.sessions)
@@ -55,7 +59,16 @@ export const Sider = ({
   }
 
   return (
-    <div className={clsx(styles.sider, mobile && styles.mobile)}>
+    <div
+      className={clsx(
+        styles.sider,
+        motion.sider,
+        mobile && styles.mobile,
+        collapsed && motion.collapsed
+      )}
+      inert={collapsed}
+      aria-hidden={collapsed}
+    >
       {official ? (
         <>
           <div className={styles.brand}>
@@ -144,7 +157,10 @@ export const Sider = ({
   )
 }
 
-/** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
+/**
+ * 移动端抽屉：浮在页面上方，点空白区域关闭。
+ * 关闭时仍保留挂载，只滑出屏幕，才能看到收起动画。
+ */
 export const MobileSider = ({
   onSearch,
   official = false,
@@ -153,13 +169,18 @@ export const MobileSider = ({
   official?: boolean
 }) => {
   const open = useMobileSider((state) => state.open)
-  if (!open) {
-    return null
-  }
   return (
     <>
-      <div className={styles.drawerMask} onClick={closeMobileSider} />
-      <div className={styles.drawer}>
+      <div
+        className={clsx(motion.drawerMask, open && motion.drawerMaskOpen)}
+        onClick={closeMobileSider}
+        aria-hidden
+      />
+      <div
+        className={clsx(motion.drawer, open && motion.drawerOpen)}
+        inert={!open}
+        aria-hidden={!open}
+      >
         <Sider mobile onSearch={onSearch} official={official} />
       </div>
     </>

@@ -1,25 +1,3 @@
-.frame {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  overflow: hidden;
-  background-color: var(--dsw-alias-bg-base);
-}
-
-.main {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.content {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
 .saveError {
   display: flex;
   align-items: center;
@@ -50,14 +28,4 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 14px;
   text-align: center;
-}
-
-@media not all and (min-width: 768px) {
-  .frame {
-    position: fixed;
-    /* 页面保留站点顶栏，聊天层必须从顶栏下方开始，否则自带的移动端顶栏会被盖住 */
-    top: calc(var(--app-viewport-top, 0px) + var(--site-header-h, 59px));
-    bottom: auto;
-    height: calc(var(--app-viewport-height, 100dvh) - var(--site-header-h, 59px));
-  }
 }

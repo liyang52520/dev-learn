@@ -23,6 +23,8 @@
   text-overflow: ellipsis;
   font: var(--dsw-font-s-strong-14);
   color: var(--dsw-alias-label-primary);
+  /* 与侧栏收起/展开同步让位，避免标题瞬间跳动 */
+  transition: margin-left var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
 .withCollapsedSider {
