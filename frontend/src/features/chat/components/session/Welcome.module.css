@@ -16,6 +16,21 @@
   padding: 0 32px 64px;
 }
 
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.logo {
+  display: block;
+  width: 92px;
+  height: auto;
+  margin-bottom: 16px;
+  user-select: none;
+}
+
 .greeting {
   display: flex;
   align-items: center;
@@ -50,9 +65,13 @@
     padding: 0 16px env(safe-area-inset-bottom);
   }
 
-  .greeting {
-    flex-shrink: 0;
+  .hero {
     margin: auto 0;
+  }
+
+  .logo {
+    width: 76px;
+    margin-bottom: 12px;
   }
 
   .caveat {
