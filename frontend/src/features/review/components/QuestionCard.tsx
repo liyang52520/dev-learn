@@ -48,7 +48,7 @@ export function QuestionCard(props: Props) {
         {links && (
           <>
             <Link className="review-origin" to={links.origin} target="_blank" rel="noreferrer">
-              查看原文
+              题目页
             </Link>
             <Link
               className="quick-edit"
@@ -100,7 +100,7 @@ export function QuestionCard(props: Props) {
             </button>
           </div>
           <button type="button" className="review-reveal" onClick={props.onReveal} disabled={busy || revealing}>
-            {revealing ? '正在载入原文…' : '显示答案'}
+            {revealing ? '正在载入答案…' : '显示答案'}
             {!revealing && <kbd>空格</kbd>}
           </button>
           <div className="review-undo-row">
@@ -128,7 +128,7 @@ export function QuestionCard(props: Props) {
             </>
           )}
           <p className="review-section-title">
-            原文答案
+            答案
           </p>
           <HtmlContent className="prose study-answer review-answer" html={answerHtml} />
 

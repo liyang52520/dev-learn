@@ -132,7 +132,7 @@ function main() {
       {
         meta: {
           title: 'Java 面试宝典 · 原文精读',
-          subtitle: '42 个专题 · 题干原文逐字还原 · PDF 截图取证',
+          subtitle: '42 个专题 · 高频面试题 · 答案附笔记与延伸',
           pages: data.meta.pages,
           topics: indexTopics.length,
           count: indexTopics.reduce((sum, t) => sum + t.count, 0),

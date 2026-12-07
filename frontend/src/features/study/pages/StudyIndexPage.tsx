@@ -29,7 +29,7 @@ export default function StudyIndexPage() {
           <br />
           <span className="serif">{data ? `${data.meta.count.toLocaleString('en-US')} 道题。` : '…'}</span>
         </h1>
-        <p>题干原文逐字还原，代码、表格、插图不做改写；每道题右侧附 PDF 原始页截图，来源可查。</p>
+        <p>面试题按专题整理，答案里有代码也有表格。每题都配了笔记，出处和补充说明都在里面。</p>
         <div className="study-hero-stats">
           <span>
             <strong>{data?.meta.topics ?? '—'}</strong> 专题

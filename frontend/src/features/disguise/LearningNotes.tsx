@@ -46,7 +46,7 @@ export const LearningNotes = ({
         const preview =
           note.kind === 'markdown'
             ? plainText(note.html)
-            : '内容整理自 PDF 原文截图，包含完整题目、答案要点与示例。'
+            : '这道题的完整解析，包含题目、答案要点与示例。'
         return (
           <div key={`${note.label}-${index}`} className={clsx(styles.card, open && styles.expanded)}>
             <button
