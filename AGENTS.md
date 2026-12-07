@@ -102,7 +102,7 @@ dev-learn/
 │   │   ├── dev.py                  # 一条命令起前后端
 │   │   └── check_structure.py      # 结构规则检查
 ├── frontend/
-│   ├── public/images/              # 头像、站点图标等固定资源
+│   ├── public/                     # 站点图标、manifest.webmanifest、头像（images/）等固定资源
 │   ├── disguise/                   # 伪装学习页的独立 Vite 入口（页面代码在 src/features/disguise/）
 │   ├── src/
 │   │   ├── app/                    # App.tsx 路由表、providers、layout、404

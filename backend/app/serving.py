@@ -76,6 +76,11 @@ _ROOT_ICONS = {
     "apple-touch-icon.png": "image/png",
     # 页面内的品牌标记，与标签页图标同源。
     "brand-mark.png": "image/png",
+    # Web App Manifest 里声明的「添加到主屏幕」图标。
+    "favicon-512x512.png": "image/png",
+    "favicon-maskable-512x512.png": "image/png",
+    # manifest 本身也放 dist 根目录，同样不能被 SPA 回退成 HTML。
+    "manifest.webmanifest": "application/manifest+json",
 }
 
 # 已下线的站点图标：浏览器缓存里可能还留着旧链接。
