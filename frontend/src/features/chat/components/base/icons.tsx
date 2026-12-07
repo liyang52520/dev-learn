@@ -2,4 +2,4 @@
 export { IconCheckOutline16, IconChevronDownOutline14, IconChevronRightOutline14, IconCloseFill14, IconCloseOutline16, IconCopyOutline16, IconDarkOutline16, IconUserOutline16, IconDataOutline16, IconUploadOutline14, IconDownloadOutline16, IconEditOutline16, IconEllipsisOutline16, IconFollowsystemOutline16, IconLightOutline16 } from './icons/basic'
 export { IconLinkOutline14, IconMenuOutline20, IconNewChatOutline20, IconPanelLeftOutline16, IconPaperclipOutline16, IconRefreshOutline16, IconSendOutline16, IconSettingsOutline16, IconStopFill16, IconThinkOutline14, IconThinkOutline16, IconTrashOutline16, IconWarningOutline16, IconBrowseOutline16 } from './icons/actions'
 export { IconBrowseWarningOutline16, IconCheckedOutline14, IconGlobeLanguageOutline14, IconLinkOutline16, IconRightUpOutline14, IconSearchOutline16, IconSearchWarningOutline16, NewChatIcon, IconMicOutline16, IconMicFill16, IconPlayMediaOutline16, IconPhotoErrorFill20, IconToastError16 } from './icons/media'
-export { DeepSeekWordmark } from './icons/brand'
+export { DeepSeekMark, DeepSeekWordmark } from './icons/brand'

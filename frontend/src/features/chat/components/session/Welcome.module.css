@@ -18,24 +18,33 @@
 
 .hero {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 12px;
   flex-shrink: 0;
+  margin-bottom: 21px;
 }
 
-.logo {
+/* 标记与问候语同一行：官方页面的鲸鱼图标在文字左侧，站点插画也放在这里 */
+.mark {
   display: block;
-  width: 92px;
+  flex-shrink: 0;
   height: auto;
-  margin-bottom: 16px;
   user-select: none;
+}
+
+.artwork {
+  width: 44px;
+}
+
+.brand {
+  width: 34px;
 }
 
 .greeting {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 21px;
   font-size: 24px;
   line-height: 32px;
   font-weight: 600;
@@ -67,11 +76,15 @@
 
   .hero {
     margin: auto 0;
+    gap: 8px;
   }
 
-  .logo {
-    width: 76px;
-    margin-bottom: 12px;
+  .artwork {
+    width: 36px;
+  }
+
+  .brand {
+    width: 28px;
   }
 
   .caveat {

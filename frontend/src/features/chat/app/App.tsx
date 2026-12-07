@@ -139,7 +139,7 @@ export const App = () => {
             quickNav
           />
         ) : (
-          <Welcome showLogo />
+          <Welcome mark="artwork" />
         )}
       </ChatFrame>
       <Toast />

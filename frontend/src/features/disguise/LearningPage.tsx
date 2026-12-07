@@ -129,7 +129,7 @@ export default function LearningPage() {
             busy={typing}
           />
         ) : (
-          <Welcome />
+          <Welcome mark="brand" />
         )}
       </ChatFrame>
       {/* 学习会话正文划词追问：不开悬浮窗，直接切到归属本页的历史对话或新建对话 */}
