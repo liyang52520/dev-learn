@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { AdminTopbar } from '../AdminTopbar'
 import { ApiError } from '@/shared/api/client'
 import { HtmlContent } from '@/shared/components/HtmlContent'
-import { useTheme } from '@/shared/hooks'
+import { useDocumentTitle, useTheme } from '@/shared/hooks'
 import { EditorMetaPanel } from './EditorMetaPanel'
 import { EditorTopbar } from './EditorTopbar'
 import { MarkdownEditor } from './MarkdownEditor'
@@ -14,6 +14,8 @@ export default function AdminEditorPage() {
   const { theme } = useTheme()
   const editor = usePostEditor(type, slug)
   const { front, body, setBody, notice, busy, mode, setMode, preview, insertRef, uploadRef } = editor
+  const missing = editor.error instanceof ApiError && editor.error.status === 404
+  useDocumentTitle(missing ? '文章不存在' : front.title ? `编辑：${front.title}` : '编辑文章')
 
   const shell = (text: string) => (
     <div className="admin-root">
@@ -24,7 +26,7 @@ export default function AdminEditorPage() {
     </div>
   )
 
-  if (editor.error instanceof ApiError && editor.error.status === 404) return shell('文章不存在。')
+  if (missing) return shell('文章不存在。')
   if (editor.isPending || !editor.ready) return shell('正在加载…')
 
   return (

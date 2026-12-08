@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 
 import { fetchTags } from '../api'
 import { TermCloud } from '../components/TermCloud'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function TagsPage() {
+  useDocumentTitle('标签')
   const { data } = useQuery({ queryKey: ['blog', 'tags'], queryFn: fetchTags })
   return (
     <div className="page-shell">

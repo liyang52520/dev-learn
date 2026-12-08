@@ -5,8 +5,10 @@ import { PostRow } from '../components/PostRow'
 import { usePosts } from '../hooks'
 import { fetchCategories, fetchTags } from '@/features/blog/api'
 import { Pagination } from '@/shared/components/Pagination'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function HomePage() {
+  useDocumentTitle()
   const [params] = useSearchParams()
   const parsed = Number.parseInt(params.get('page') ?? '1', 10)
   const page = Number.isFinite(parsed) && parsed > 0 ? parsed : 1

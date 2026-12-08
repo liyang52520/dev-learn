@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 
 import { fetchByTag } from '../api'
 import { PostRow } from '@/features/posts/components/PostRow'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function TagPage() {
   const { tag = '' } = useParams()
+  useDocumentTitle(tag ? `标签：${tag}` : '标签')
   const { data, isPending } = useQuery({
     queryKey: ['blog', 'tag', tag],
     queryFn: () => fetchByTag(tag),

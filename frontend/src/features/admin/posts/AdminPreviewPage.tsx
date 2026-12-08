@@ -5,6 +5,7 @@ import { AdminTopbar } from '../AdminTopbar'
 import { fetchRawPost, previewMarkdown } from '../api'
 import { ArticleView } from '@/features/posts/components/ArticleView'
 import { ApiError } from '@/shared/api/client'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function AdminPreviewPage() {
   const { type = 'drafts', slug = '' } = useParams()
@@ -19,8 +20,10 @@ export default function AdminPreviewPage() {
     queryFn: () => previewMarkdown(body),
     enabled: raw.isSuccess,
   })
+  const missing = raw.error instanceof ApiError && raw.error.status === 404
+  useDocumentTitle(missing ? '文章不存在' : raw.data ? `预览：${raw.data.post.meta.title}` : '预览')
 
-  if (raw.error instanceof ApiError && raw.error.status === 404) {
+  if (missing) {
     return (
       <div className="admin-root">
         <AdminTopbar />

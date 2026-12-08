@@ -6,12 +6,15 @@ import { usePost } from '../hooks'
 import { ArticleSkeleton } from '@/shared/components/PageSkeleton'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { ApiError } from '@/shared/api/client'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function PostPage() {
   const { slug = '' } = useParams()
   const { data, error, isPending } = usePost(slug)
+  const notFound = error instanceof ApiError && error.status === 404
+  useDocumentTitle(notFound ? '页面不存在' : (data?.meta.title ?? '文章'))
 
-  if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
+  if (notFound) return <NotFoundPage />
   if (isPending) return <ArticleSkeleton />
   if (!data) {
     return (

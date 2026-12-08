@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 
 import { fetchArchive } from '../api'
 import { ArrowRightIcon } from '@/shared/components/Icons'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function ArchivePage() {
+  useDocumentTitle('归档')
   const { data, isPending } = useQuery({ queryKey: ['blog', 'archive'], queryFn: fetchArchive })
   const years = data?.years ?? []
 

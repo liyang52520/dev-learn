@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
+import { DocumentTitle } from './DocumentTitle'
 import { Providers } from './providers'
 import { ScrollToTop } from './ScrollToTop'
 import { SiteLayout } from './layout/SiteLayout'
@@ -37,6 +38,7 @@ export function App() {
   return (
     <Providers>
       <BrowserRouter basename={basename}>
+        <DocumentTitle />
         <ScrollToTop />
         <Suspense fallback={<PageSkeleton />}>
           <Routes>

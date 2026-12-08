@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 
 import { fetchByCategory } from '../api'
 import { PostRow } from '@/features/posts/components/PostRow'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function CategoryPage() {
   const { category = '' } = useParams()
+  useDocumentTitle(category ? `分类：${category}` : '分类')
   const { data, isPending } = useQuery({
     queryKey: ['blog', 'category', category],
     queryFn: () => fetchByCategory(category),

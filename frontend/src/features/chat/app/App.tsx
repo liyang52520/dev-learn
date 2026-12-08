@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslate } from '../i18n/index'
 import { useSettings } from '../services/settings'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport'
+import { useDocumentTitle } from '@/shared/hooks'
 import {
   bindChatPersistence,
   initChat,
@@ -46,7 +47,17 @@ export const App = () => {
     state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
   )
   const activeId = useChatStore((state) => state.activeId)
+  const summaryTitle = useChatStore((state) =>
+    state.activeId === null
+      ? undefined
+      : state.sessions.find((item) => item.id === state.activeId)?.title
+  )
   const [sessionSearchOpen, setSessionSearchOpen] = useState(false)
+
+  // 标签页跟随当前会话：加载详情时先用列表里的标题，重命名或自动命名后同步更新
+  useDocumentTitle(
+    activeId === null ? 'AI 对话' : (session?.title || summaryTitle || t('untitledChat'))
+  )
 
   usePreventPageScroll(isMobile)
 

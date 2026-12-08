@@ -5,7 +5,16 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { logout } from './api'
 import { BrandMark } from '@/shared/components/BrandMark'
 import { LogoutIcon, MoonIcon, SettingsIcon, SunIcon } from '@/shared/components/Icons'
-import { useTheme } from '@/shared/hooks'
+import { useDocumentTitle, useTheme } from '@/shared/hooks'
+
+/** 后台各分区在标签页里的名字；编辑与预览页会等数据加载后再覆盖成文章标题。 */
+const SECTION_TITLES = [
+  ['/admin/study', '学习与统计'],
+  ['/admin/chat', 'AI 对话设置'],
+  ['/admin/backup', '数据备份'],
+  ['/admin/edit', '编辑文章'],
+  ['/admin/preview', '预览'],
+] as const
 
 export function AdminTopbar() {
   const { pathname } = useLocation()
@@ -15,6 +24,8 @@ export function AdminTopbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const section = SECTION_TITLES.find(([prefix]) => pathname.startsWith(prefix))
+  useDocumentTitle(section?.[1] ?? '文章管理')
 
   useEffect(() => {
     setMenuOpen(false)

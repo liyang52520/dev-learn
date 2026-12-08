@@ -6,10 +6,12 @@ import { fetchMe, login, setupPassword } from '../../admin/api'
 import { errorMessage } from '@/shared/api/client'
 import { BrandMark } from '@/shared/components/BrandMark'
 import { PageSkeleton } from '@/shared/components/PageSkeleton'
+import { useDocumentTitle } from '@/shared/hooks'
 
 type LoginState = { from?: string }
 
 export default function AdminLoginPage() {
+  useDocumentTitle('登录')
   const navigate = useNavigate()
   const location = useLocation()
   const client = useQueryClient()

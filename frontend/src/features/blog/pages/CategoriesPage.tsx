@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 
 import { fetchCategories } from '../api'
 import { TermCloud } from '../components/TermCloud'
+import { useDocumentTitle } from '@/shared/hooks'
 
 export default function CategoriesPage() {
+  useDocumentTitle('分类')
   const { data } = useQuery({ queryKey: ['blog', 'categories'], queryFn: fetchCategories })
   return (
     <div className="page-shell">

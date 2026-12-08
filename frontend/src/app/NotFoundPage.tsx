@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
 
+import { useDocumentTitle } from '@/shared/hooks'
+
 export function NotFoundPage() {
+  useDocumentTitle('页面不存在')
   return (
     <div className="page-shell">
       <header className="page-hero">

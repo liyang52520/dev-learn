@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+export { SITE_TITLE, useDocumentTitle } from './useDocumentTitle'
+
 type Theme = 'light' | 'dark'
 
 const KEY = 'yg-theme'

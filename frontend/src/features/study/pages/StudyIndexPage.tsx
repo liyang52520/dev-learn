@@ -1,11 +1,13 @@
 import { useState } from 'react'
 
 import { SearchIcon } from '@/shared/components/Icons'
+import { useDocumentTitle } from '@/shared/hooks'
 import { ReviewLauncher } from '../components/ReviewLauncher'
 import { TopicCard } from '../components/TopicCard'
 import { useStudyIndex } from '../hooks'
 
 export default function StudyIndexPage() {
+  useDocumentTitle('学习', 'Java 面试宝典')
   const { data, isPending } = useStudyIndex()
   const [keyword, setKeyword] = useState('')
 

@@ -1,7 +1,8 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { QuestionDetailSkeleton, StudySkeleton } from '@/shared/components/PageSkeleton'
+import { useDocumentTitle } from '@/shared/hooks'
 import { NotePanel } from '../components/NotePanel'
 import { QuestionContent } from '../components/QuestionContent'
 import { QuestionSidebar } from '../components/QuestionSidebar'
@@ -11,15 +12,13 @@ export default function QuestionPage() {
   const { topic = '', qid = '' } = useParams()
   const topicQuery = useTopic(topic)
   const questionQuery = useQuestion(topic, qid)
+  const notFound = Boolean(questionQuery.error || topicQuery.error)
+  useDocumentTitle(
+    notFound ? '题目不存在' : (questionQuery.data?.title ?? '题目'),
+    'Java 面试宝典'
+  )
 
-  useEffect(() => {
-    if (questionQuery.data) document.title = `${questionQuery.data.title} · Java 面试宝典`
-    return () => {
-      document.title = "YG's Blog"
-    }
-  }, [questionQuery.data])
-
-  if (questionQuery.error || topicQuery.error) {
+  if (notFound) {
     return (
       <div className="page-shell">
         <div className="empty-state">题目不存在，或链接已经失效。</div>
