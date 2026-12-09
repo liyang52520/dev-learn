@@ -13,10 +13,7 @@ export default function QuestionPage() {
   const topicQuery = useTopic(topic)
   const questionQuery = useQuestion(topic, qid)
   const notFound = Boolean(questionQuery.error || topicQuery.error)
-  useDocumentTitle(
-    notFound ? '题目不存在' : (questionQuery.data?.title ?? '题目'),
-    'Java 面试宝典'
-  )
+  useDocumentTitle(notFound ? '题目不存在' : (questionQuery.data?.title ?? '题目'))
 
   if (notFound) {
     return (

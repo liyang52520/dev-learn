@@ -131,7 +131,7 @@ function main() {
     JSON.stringify(
       {
         meta: {
-          title: 'Java 面试宝典 · 原文精读',
+          title: '原文精读',
           subtitle: '42 个专题 · 高频面试题 · 答案附笔记与延伸',
           pages: data.meta.pages,
           topics: indexTopics.length,

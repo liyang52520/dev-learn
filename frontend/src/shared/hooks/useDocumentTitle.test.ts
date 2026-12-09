@@ -22,12 +22,6 @@ describe('useDocumentTitle', () => {
     expect(document.title).toBe(SITE_TITLE)
   })
 
-  it('学习线可以换成自己的站点名', () => {
-    renderHook(() => useDocumentTitle('元空间会溢出吗？', 'Java 面试宝典'))
-
-    expect(document.title).toBe('元空间会溢出吗？ · Java 面试宝典')
-  })
-
   it('标题变化时同步更新标签页', () => {
     const { rerender } = renderHook(({ title }) => useDocumentTitle(title), {
       initialProps: { title: '第一篇' },

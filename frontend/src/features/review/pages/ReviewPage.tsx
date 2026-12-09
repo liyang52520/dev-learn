@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { NotePanel } from '@/features/study/components/NotePanel'
+import { useDocumentTitle } from '@/shared/hooks'
 
 import { QuestionCard } from '../components/QuestionCard'
 import { ReviewDone } from '../components/ReviewDone'
@@ -13,15 +14,14 @@ const ChatOverlay = lazy(() => import('@/features/chat/ChatOverlay').then((m) =>
 export default function ReviewPage() {
   const session = useReviewSession()
   const { phase, card, stats } = session
-  const cardId = card?.cardId
   const [notesOpen, setNotesOpen] = useState(false)
+  useDocumentTitle(card?.question?.title ? `复习：${card.question.title}` : '复习')
 
   // 换卡时先回到顶部并收起笔记，避免上一张的笔记停留在新题旁边
   useLayoutEffect(() => {
-    if (cardId) window.scrollTo(0, 0)
+    if (card?.cardId) window.scrollTo(0, 0)
     setNotesOpen(false)
-  }, [cardId])
-
+  }, [card?.cardId])
   // 笔记打开时 Esc 只收起笔记，不触发「结束本轮」
   useEffect(() => {
     if (!notesOpen) return

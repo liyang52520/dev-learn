@@ -7,7 +7,7 @@ import { TopicCard } from '../components/TopicCard'
 import { useStudyIndex } from '../hooks'
 
 export default function StudyIndexPage() {
-  useDocumentTitle('学习', 'Java 面试宝典')
+  useDocumentTitle('学习')
   const { data, isPending } = useStudyIndex()
   const [keyword, setKeyword] = useState('')
 
