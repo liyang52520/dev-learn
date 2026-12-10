@@ -85,6 +85,31 @@
   scrollbar-color: var(--scroll-color) transparent;
 }
 
+/* 桌面端：会话列表平时不显示滚动条，鼠标移进左侧栏才出现，移开后稍等再淡出。
+   只对 hover 设备生效——触屏没有悬浮态，常显才能看出列表还能往下滚；
+   移动端抽屉（.mobile）同样保持常显，那里本来就是滑动浏览。
+   轨道本来就是透明的，所以这里只淡入淡出滑块，滚动条宽度始终占位，进出不会顶动列表。
+   不用 :focus-within：点过会话后条目一直持有焦点，滚动条就再也不消失了。 */
+@media (hover: hover) {
+  .sider:not(.mobile) .list {
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 0.2s var(--ds-ease-in-out) 0.8s;
+  }
+
+  .sider:not(.mobile):hover .list {
+    scrollbar-color: var(--scroll-color) transparent;
+    /* 移入立即出现，不等延迟 */
+    transition-delay: 0s;
+  }
+}
+
+/* 关掉淡入淡出与延迟；选择器与上面那条同权重，否则压不过它 */
+@media (prefers-reduced-motion: reduce) {
+  .sider:not(.mobile) .list {
+    transition: none;
+  }
+}
+
 .section {
   position: relative;
   margin-top: 16px;

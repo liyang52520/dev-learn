@@ -32,7 +32,9 @@
   color-scheme: dark;
 }
 
-.chat-scope[data-ds-dark-theme]{
+/* 暗色标记在 ChatSurface 的 .dark 类上；data-ds-dark-theme 只挂在 html/body，
+   写成 .chat-scope[data-ds-dark-theme] 永远匹配不到，滑块会一直用浅色那套黑色。 */
+.chat-scope.dark{
   --scroll-color: rgba(255, 255, 255, 0.15);
   --scroll-color-hover: rgba(255, 255, 255, 0.24);
 }
