@@ -22,6 +22,7 @@ import {
 } from '../chat/services/chat/store'
 import type { AssistantMessage } from '../chat/services/chat/types'
 import { LearningExtras } from './LearningExtras'
+import { useDisguiseSessionRoute } from './sessionRoute'
 import { attachCard, learningQuestionScope, submitLearning, useLearningUi } from './learning'
 import { SeedActionBar } from './SeedActionBar'
 import { createLearningSeed } from './seed'
@@ -69,6 +70,7 @@ export default function LearningPage() {
       ensureLearningSession(createLearningSeed)
     }
   }, [ready])
+  useDisguiseSessionRoute()
   useEffect(bindChatPersistence, [])
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(closeSearchPanel, [activeId])

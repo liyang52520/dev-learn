@@ -7,8 +7,10 @@ import { toSessionSummary, type AssistantMessage, type Message, type Session, ty
 /**
  * 伪装学习页的学习会话：伪装成一条普通对话混在真实会话里，按更新时间一起排序。
  * 只保留在内存，不写对话存储；标题沿用原先伪装页里的假会话标题。
+ * 进入页面时只创建、不打开：先停在新建对话页，由用户手动点开这条会话。
+ * id 写成 UUID 形态：它会出现在地址栏里（`/disguise/chat/<id>`），不能露出 learning 这种字样。
  */
-const LEARNING_SESSION_ID = 'learning'
+export const LEARNING_SESSION_ID = 'a3f5c1d8-6b24-4e79-9c0a-7d51e2b8f463'
 const LEARNING_TITLE = 'windows怎么安装opencode tui'
 /** 学习会话只保留最近这么多轮（一轮 = 一次提问 + 对应回答），更早的随新题淘汰，避免长会话拖慢页面。 */
 const LEARNING_MAX_ROUNDS = 10
@@ -67,7 +69,6 @@ export const ensureLearningSession = (seed?: () => Message[]) => {
       toSessionSummary(session),
       ...state.sessions.filter((item) => item.id !== session.id),
     ]),
-    activeId: session.id,
   }))
 }
 

@@ -9,6 +9,7 @@ export {
   appendLearningNotice,
   ensureLearningSession,
   isLearningSession,
+  LEARNING_SESSION_ID,
   patchLearningReply,
   startLearningReply,
 } from './learning'

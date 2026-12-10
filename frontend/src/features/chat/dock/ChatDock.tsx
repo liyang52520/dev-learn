@@ -12,6 +12,7 @@ import { SessionView } from '../components/session/SessionView'
 import { Welcome } from '../components/session/Welcome'
 import { onUploadNotice } from '../services/attachments'
 import { clearDraft } from '../services/chat/drafts'
+import { sessionPath } from '../services/chat/sessionRoute'
 import { stopReadAloud } from '../services/speech/readAloud'
 import {
   bindChatPersistence,
@@ -90,7 +91,8 @@ export const ChatDock = ({
 
   const expand = () => {
     closeDock()
-    navigate('/chat')
+    // 带着当前会话展开：直接去 /chat 会被当成新建对话，把正在聊的内容留在原地址
+    void navigate(sessionPath('/chat', useChatStore.getState().activeId))
   }
 
   if (location.pathname.startsWith('/chat')) {

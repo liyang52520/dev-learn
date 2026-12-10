@@ -9,12 +9,12 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      // disguise/ 是独立入口；开发服务器不会给目录补 index.html，会落到 SPA 404。
+      // disguise/ 是独立入口；开发服务器不会给目录补 index.html，会话地址也要回退到它。
       name: 'disguise-index',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
           const url = req.url?.split('?')[0]
-          if (url === '/disguise' || url === '/disguise/') {
+          if (url?.startsWith('/disguise') && !url.includes('.')) {
             req.url = '/disguise/index.html'
           }
           next()

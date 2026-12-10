@@ -30,16 +30,36 @@ def mount_site(app: FastAPI) -> None:
     assets = settings.dist_dir / "assets"
     if assets.is_dir():
         app.mount("/assets", StaticFiles(directory=assets), name="assets")
-    disguise = settings.dist_dir / "disguise"
-    if disguise.is_dir():
-        app.mount(
-            "/disguise",
-            StaticFiles(directory=disguise, html=True),
-            name="disguise",
-        )
+    _mount_disguise(app, settings.dist_dir / "disguise" / "index.html")
     _mount_spa(app)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.middleware("http")(_immutable_assets)
+
+
+def _mount_disguise(app: FastAPI, index_file: Path) -> None:
+    """伪装页是独立入口，也要像单页应用一样回退：`/disguise/chat/<会话>` 刷新不能 404。"""
+    if not index_file.is_file():
+        return
+    root = index_file.parent
+
+    @app.get("/disguise", include_in_schema=False, response_model=None)
+    @app.get("/disguise/{path:path}", include_in_schema=False, response_model=None)
+    def disguise(path: str = "") -> FileResponse:
+        target = _disguise_file(root, path)
+        if target is not None:
+            return FileResponse(target, headers={"cache-control": "public, max-age=604800"})
+        return FileResponse(index_file, headers={"cache-control": "no-cache"})
+
+
+def _disguise_file(root: Path, path: str) -> Path | None:
+    parts = [part for part in path.split("/") if part]
+    if not parts:
+        return None
+    try:
+        target = safe_join(root, *parts)
+    except ValueError:
+        return None
+    return target if target.is_file() else None
 
 
 def _mount_spa(app: FastAPI) -> None:

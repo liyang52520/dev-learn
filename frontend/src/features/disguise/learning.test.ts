@@ -17,7 +17,8 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/features/review/api', () => api)
 
-const SESSION = 'learning'
+/** 学习会话 id 是 UUID 形态的常量（会出现在地址栏里），这里固定一份，并用第一个用例守住它不漂移。 */
+const SESSION = 'a3f5c1d8-6b24-4e79-9c0a-7d51e2b8f463'
 const counts = { new: 0, learning: 0, review: 0 }
 const progress = {
   today: 1,
@@ -118,6 +119,24 @@ afterEach(() => {
 })
 
 describe('伪装页学习会话', () => {
+  it('先停在新建对话页，手动点开侧栏里的学习会话才进入', () => {
+    const state = store.useChatStore.getState()
+
+    expect(state.activeId).toBeNull()
+    expect(state.sessions.some((item) => item.id === SESSION && item.kind === 'learning')).toBe(
+      true
+    )
+
+    store.selectSession(SESSION)
+
+    expect(store.useChatStore.getState().activeId).toBe(SESSION)
+  })
+
+  it('学习会话 id 是 UUID 形态，地址栏里看不出是伪造的', () => {
+    expect(store.LEARNING_SESSION_ID).toBe(SESSION)
+    expect(SESSION).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+  })
+
   it('抽题把题面填进输入框并允许提交', async () => {
     api.fetchQueue.mockResolvedValue(queueOf(makeCard(1)))
 

@@ -129,7 +129,7 @@ dev-learn/
 | `/blog/archive`、`/blog/tags`、`/blog/tags/:tag`、`/blog/categories`、`/blog/categories/:category` | 归档、标签云与筛选、分类云与筛选 |
 | `/study`、`/study/:topic`、`/study/:topic/:qid` | 专题总览、专题首页（跳第一题）、三栏题目页 |
 | `/review` | 复习页（专注布局，不套 Header/Footer） |
-| `/chat` | 全页 AI 对话（保留站点顶栏、无页脚；侧栏只有会话列表与搜索，无设置入口） |
+| `/chat`、`/chat/:sessionId` | 全页 AI 对话（保留站点顶栏、无页脚；侧栏只有会话列表与搜索，无设置入口） |
 | `/admin`、`/admin/login`、`/admin/study`、`/admin/chat`、`/admin/backup` | 文章列表、登录、学习与统计（`?tab=stats\|bank\|settings`）、AI 设置、数据备份 |
 | `/admin/edit/:type/:slug`、`/admin/preview/:type/:slug` | 编辑器、整页预览（`type` 只能是 `posts`/`drafts`） |
 
@@ -141,12 +141,19 @@ dev-learn/
 `/disguise/` 是伪装学习页：`frontend/disguise/` 只是独立 Vite 入口（最小 `index.html` + `src/main.tsx`），
 页面本身由 `frontend/src/features/disguise/` 渲染，**直接复用 `/chat` 的 React 组件与样式**
 （`Sider`、`SessionView`、`MessageList`、`ChatInput`、`AssistantMessage`、`SearchPanel`、`Markdown`），
-构建产物落在 `dist/disguise`，由 `serving.py` 以 `StaticFiles(html=True)` 挂载，生产刷新仍停留在该页。
+构建产物落在 `dist/disguise`，由 `serving.py` 挂载并把 `/disguise/**` 回退到它自己的 `index.html`，
+因此刷新会话地址仍停留在该页。
 左侧只有两类会话，但外观完全一致：学习会话伪装成一条普通对话混在真实会话列表里（`Session.kind = 'learning'`，
 标题固定为 `windows怎么安装opencode tui`，初始带两轮关于安装 opencode 的假问答，不显示重命名/删除菜单），
 只活在当前页面内存、不写 `/chat` 存储，且只保留最近 10 轮问答（含初始假问答），更早的在发送新题时自动裁掉；
 它与真实会话一起按 `updatedAt` 排序，进入页面时刷新时间为最新所以排在最前，新建真实对话或继续真实对话后
-自然下沉，在学习会话里发送/答题又会回到顶部。其余会话是与 `/chat` 共用同一套存储和接口的真实会话。
+自然下沉，在学习会话里发送/答题又会回到顶部。**进入页面先停在新建对话页（官方欢迎页 + 空输入框），
+不自动打开学习会话；用户手动点侧栏里这条会话才进入答题。** 其余会话是与 `/chat` 共用同一套存储和接口的真实会话。
+会话地址与官方站点同形：`/disguise/chat` 是新建对话，`/disguise/chat/<会话 id>` 打开某段对话（点侧栏、
+首次发送创建会话都会改写地址，刷新、粘贴地址、前进/后退都按地址恢复；地址里的会话已不存在时退回新建对话页，
+`/disguise/` 也补成 `/disguise/chat`）。学习会话的 id 是 UUID 形态的常量（`LEARNING_SESSION_ID`），
+地址栏里看不出它是伪造的。`/chat` 用同一套规则（`/chat` 与 `/chat/<id>`），由 react-router 承担改写；
+两条线共用 `services/chat/sessionRoute.ts` 里的解析与同步逻辑。
 侧栏在伪装页使用官方布局：DeepSeek 字标 + 搜索/收起按钮同一行，下方整行「开启新对话」，分组标题右侧带筛选图标。
 学习会话里同一个输入框只是换了按钮语义：附件按钮拉 `/api/review/queue` 把到期题面填进输入框；发送时取
 `/api/review/card-answer` 的 `answerMarkdown`，按对话 Markdown 的样式逐字输出；答案下方沿用官方回答栏的
@@ -366,6 +373,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 | --- | --- |
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，已按域拆分） |
 | 全页 | `ChatPage.tsx`、`ChatLayout.tsx`、`ChatSurface.tsx`、`app/App.tsx` |
+| 会话地址 | `services/chat/sessionRoute.ts`（`/chat` 与伪装页共用的解析与双向同步）、`app/route.ts`、`features/disguise/sessionRoute.ts` |
 | 悬浮窗 | `ChatOverlay.tsx`、`dock/ChatDock.tsx`、`dock/dockState.ts` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts`、`context/usePageSelection.ts` |
 | 学习会话 | `services/chat/learning.ts`（只在伪装页内存里，最多 10 轮） |
@@ -528,6 +536,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 后台 / 接口 | `/admin/login` → 新建 → 保存 → 预览 → 发布 → 撤回 → 删除，全流程走一遍 |
 | 复习页 / 学习设置 | 实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；关掉服务看降级提示 |
 | 伪装学习页 / 学习会话 | 实跑「抽题 → 答案逐字输出 → 评分 → 撤销」；检查只保留最近 10 轮、笔记面板与侧栏会话搜索 |
+| 会话地址（`/chat`、`/disguise/chat`） | 点会话看地址变成 `…/<id>`、点「开启新对话」回到基路径；刷新、粘贴地址、前进/后退都恢复对应会话；删掉当前会话或访问不存在的 id 时退回新建对话页 |
 | AI 对话 / 悬浮窗 / 划词 | 实跑「选中文字 → 问 AI → 发送」；换页后草稿不串页；`/chat` 与 390px 各看一眼 |
 | 数据备份 / 多机同步 | 用 tmp 裸仓模拟两台机器：推送、合并、冲突选择、覆盖、安全引用；再打开 `/admin/backup` 走一遍 |
 | 搜索 | 站点顶栏页面按 `/` 或 `⌘K`（`/chat` 的 `⌘K` 是会话搜索），中英文关键词各搜一次 |

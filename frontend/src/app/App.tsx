@@ -70,6 +70,7 @@ export function App() {
               }
             >
               <Route index element={<ChatPage />} />
+              <Route path=":sessionId" element={<ChatPage />} />
             </Route>
             <Route
               path="review"

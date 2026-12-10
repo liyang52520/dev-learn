@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslate } from '../i18n/index'
 import { useSettings } from '../services/settings'
+import { useChatSessionRoute } from './route'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport'
 import { useDocumentTitle } from '@/shared/hooks'
 import {
@@ -53,6 +54,9 @@ export const App = () => {
       : state.sessions.find((item) => item.id === state.activeId)?.title
   )
   const [sessionSearchOpen, setSessionSearchOpen] = useState(false)
+
+  // 地址 ↔ 会话：/chat 是新建对话，/chat/<id> 是打开某段会话
+  useChatSessionRoute()
 
   // 标签页跟随当前会话：加载详情时先用列表里的标题，重命名或自动命名后同步更新
   useDocumentTitle(
