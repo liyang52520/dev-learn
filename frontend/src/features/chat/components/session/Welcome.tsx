@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 
 import { useIsMobile } from '../../app/viewport'
+import { useGreeting } from '../../i18n/greeting'
 import { useTranslate } from '../../i18n/index'
 import { DeepSeekMark } from '../base/icons'
 import { ChatInput } from '../chatInput/ChatInput'
@@ -21,6 +22,7 @@ export const Welcome = ({
   mark?: WelcomeMark
 }) => {
   const t = useTranslate()
+  const greeting = useGreeting()
   const isMobile = useIsMobile()
   return (
     <div className={styles.container}>
@@ -41,7 +43,7 @@ export const Welcome = ({
           {mark === 'brand' ? (
             <DeepSeekMark className={clsx(styles.mark, styles.brand)} />
           ) : null}
-          <div className={styles.greeting}>{t('welcomeMessageChat250808')}</div>
+          <div className={styles.greeting}>{greeting}</div>
         </div>
         <ChatInput sessionId={null} />
         {isMobile ? <div className={styles.caveat}>{t('contentCaveat')}</div> : null}

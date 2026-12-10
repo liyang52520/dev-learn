@@ -1,7 +1,6 @@
 import type { zh } from './zh'
 
 export const en = {
-  welcomeMessageChat250808: 'How can I help you?',
   contentCaveat: 'AI-generated, for reference only',
   expandSiderbarButton: 'Open sidebar',
   collapseSiderbarButton: 'Close sidebar',
