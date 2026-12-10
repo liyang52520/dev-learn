@@ -136,7 +136,7 @@ python3 backend/scripts/dev.py
 
 打开 `http://127.0.0.1:5173`，首次访问需要设置访问密码（至少 8 位），之后所有页面都需要登录。
 
-登录后可以到 `/admin` 新建第一篇文章。题库默认为空，可以在 `/admin/study?tab=bank` 逐题添加，或按 `skills/study-bank/` 的格式导入。
+登录后可以到 `/admin` 新建第一篇文章。题库默认为空，可以在 `/admin/study?tab=bank` 逐题添加。
 
 > Windows 将 `.venv/bin/pip` 换成 `.venv/Scripts/pip` 即可。
 
@@ -164,6 +164,7 @@ cd ../backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --por
 ```
 backend/data/                       # 独立私有仓库，本仓库不跟踪
 ├── blog/
+│   ├── AGENTS.md                   # 博客写作规范（写稿前先读，随数据仓同步）
 │   ├── posts/  drafts/             # 已发布文章 / 草稿
 │   └── assets/images/              # 文章图片（uploads/ 为后台上传）
 ├── study/
@@ -177,7 +178,7 @@ backend/data/                       # 独立私有仓库，本仓库不跟踪
 - 这些目录不在本仓库中，需要自己创建，或从自己的备份恢复。
 - 发布或撤回文章，只是在 `posts` 和 `drafts` 之间移动文件；删除会移入 `backend/.trash/`。
 - 内容归站点，学习状态归 Anki。换一台机器时同步 `backend/data` 即可，题目和复习进度都不会丢。
-- 所有写入都通过后台接口或脚本完成，不建议手工拼 front matter。
+- 写稿规则在 `backend/data/blog/AGENTS.md`（独立仓库内），主仓 `AGENTS.md` 只讲结构与代码。
 
 ## 目录结构
 
@@ -194,7 +195,6 @@ dev-learn/
 │   ├── src/features/      # posts / blog / study / review / admin / chat / disguise
 │   ├── src/shared/        # API 客户端、通用组件、hooks、样式
 │   └── src/types/         # OpenAPI 生成的类型
-├── skills/                # 博客写作与题库维护的规范
 └── AGENTS.md              # 结构、约定与协作流程
 ```
 
@@ -219,8 +219,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 ## 文档
 
 - [`AGENTS.md`](AGENTS.md)：项目结构、代码约定、接口地图与部署流程
-- [`skills/blog-writing/SKILL.md`](skills/blog-writing/SKILL.md)：写文章与维护 front matter
-- [`skills/study-bank/SKILL.md`](skills/study-bank/SKILL.md)：题库结构、抽取流水线与加题流程
+- `backend/data/blog/AGENTS.md`：博客写作规范（在数据仓 `dev-anki` 内，随数据同步，不在本仓库）
 
 ---
 

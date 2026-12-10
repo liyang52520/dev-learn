@@ -12,11 +12,9 @@
 | --- | --- |
 | 结构 / 命令 / 后台 / 代码约定；复习子系统 | 第一章（复习另见 `backend/data/README.md`） |
 | 改 AI 对话 / 伪装学习页 / 复习页 | 1.4、1.10、1.11 |
-| 写、改博客文章 | 先读 [`skills/blog-writing/SKILL.md`](skills/blog-writing/SKILL.md)，第二章只是索引 |
-| 维护题库、加专题 | 先读 [`skills/study-bank/SKILL.md`](skills/study-bank/SKILL.md)，第三章只是索引 |
-| 接手任务、交付自检 | 第四章 |
+| 接手任务、交付自检 | 第二章 |
 
-> **分工**：本文件管项目结构、代码约定与协作流程；博客与题库的完整细则在 `skills/*/SKILL.md`，两处冲突时以 `skills/` 为准。
+> **分工**：本文件管项目结构、代码约定与协作流程；博客写作规则在 [`backend/data/blog/AGENTS.md`](backend/data/blog/AGENTS.md)（数据仓内，随 dev-anki 同步）。
 
 ---
 
@@ -111,9 +109,6 @@ dev-learn/
 │   │   └── types/                  # api.d.ts（OpenAPI 生成）、models.ts（别名）
 │   ├── vite.config.ts
 │   └── package.json
-├── skills/
-│   ├── blog-writing/               # 博客写作细则
-│   └── study-bank/                 # 题库细则 + scripts/{extract-study.cjs, enhance-answers/}
 ├── .gitignore
 └── AGENTS.md
 ```
@@ -314,10 +309,9 @@ npm run typecheck && npm run lint && npm run test && npm run build
 ### 1.9 不要做的事
 
 - ❌ 重新引入 Next.js / Hexo / 任何 Node 服务端渲染。
-- ❌ 手工编辑 `backend/data/study/**` 截图；题目内容走题库后台或上游重抽，截图由抽取流程生成。
+- ❌ 手工编辑 `backend/data/study/**` 的 JSON 与截图；改题走 `/admin/study?tab=bank`，截图从后台传。
 - ❌ 把 PDF 原文搬进仓库。
 - ❌ 提交 `node_modules/`、`frontend/dist/`、`backend/.venv/`、`backend/.trash/`、各类缓存、`backend/data/`（独立仓库）。
-- ❌ 手动拼 front matter 写文件；统一走序列化函数 / 后台 API。
 - ❌ 在前端组件里读写文件或拼接后端路径。
 - ❌ 在前端保存或暴露 DeepSeek API Key；对话请求只走后端代理。
 - ❌ 为「以后可能用到」预留抽象；三个相似行好过一个提前的抽象。
@@ -471,72 +465,38 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 
 ---
 
-## 二、如何写博客
+## 二、协作流程与交付标准
 
-> 完整规范在 [`skills/blog-writing/SKILL.md`](skills/blog-writing/SKILL.md)：写作原则、新增/修改流程、Front Matter、标签分类、文件命名、结构要求、排版、篇幅预算、自检清单、常见坑。**动笔前先读它**，本章只留最常决定成稿质量的核心准则。
-
-**核心准则**：
-
-1. **帮读者弄懂，不是展示你懂**：技术密度不是质量指标，信息量与接收效率的比值才是。
-2. **标题写成论点，一章一个论点，结论前置**：❌"解析发生在哪一层" → ✅"解析归谁做：Tomcat 读 body，Spring 只做包装"。
-3. **每节先回答"为什么要想这个问题"**：上一节结论留下的缺口 / 读者会撞上的具体现象 / 将要付出的代价。
-4. **名词先落地**：类名/方法名/配置项首次出现就交代属于谁、干什么、为什么在这里。
-5. **只写给读者**：不出现"根据你的要求…""补充了 XX"这类面向需求方的元叙述。
-6. **改旧文当重写整篇**：结构反映当前全部内容，不留"更新于…"等修订痕迹。
-7. **篇幅 ≤ 2 万非空白字符（≈ 33 KB）**，再多拆系列。
-8. **新文章只写 `backend/data/blog/drafts/`**；发布 = 移入 `backend/data/blog/posts/`，未经许可不发布、不 `git commit` / `git push`。
-
----
-
-## 三、面试题解析与题库维护
-
-> 完整规范在 [`skills/study-bank/SKILL.md`](skills/study-bank/SKILL.md)：上游管线、抽取脚本、数据契约、加题/加专题、答案格式增强、逐字保真、验收清单、踩坑与硬性禁止。**改题库前先读它**，本章只留红线。
-
-高频红线：
-
-- 源在上游 PDF + `questions.p*.json`；`backend/data/study/*.json` 是派生产物，整题增删走上游重抽，不要当源改。
-- `node skills/study-bank/scripts/extract-study.cjs` 会整体覆盖 `backend/data/study`，重抽后必须重跑 `skills/study-bank/scripts/enhance-answers/` 增强流水线。
-- 题干/答案逐字照录，不改写、不摘要替代、不删段落、不合并多题；格式只能改空白与块结构。
-- 截图即证据：`backend/data/study/**` 不手改、不 P 图、不裁红框；每题至少一组截图笔记（题目字段统一为 `notes`，`kind=images`）。
-- 改完必须 `node skills/study-bank/scripts/enhance-answers/verify.cjs` 输出 `OK`，再做页面/视觉验收。
-
----
-
-## 四、协作流程与交付标准
-
-### 4.1 开工前：先定位，再追问
+### 2.1 开工前：先定位，再追问
 
 1. 判断任务属于哪条线：
 
    | 任务特征 | 归属 | 先读 |
    | --- | --- | --- |
-   | 写/改文章、标题标签、正文 | 博客内容 | 第二章 + `skills/blog-writing/SKILL.md` |
-   | 改题目、答案、截图、专题 | 题库数据 | 第三章 + `skills/study-bank/SKILL.md` |
+   | 改题目、答案、截图、专题 | 题库数据 | 1.7、1.10（后台 `/admin/study?tab=bank`） |
    | 改页面、接口、样式、后台 | 站点代码 | 第一章（1.3–1.8） |
    | 换框架、加依赖、改构建 | 基础设施 | 第一章，且先与用户确认 |
 
-2. 看清现场：`git status`；文章数量用 `ls backend/data/blog/posts backend/data/blog/drafts`；题库数量读 `backend/data/study/index.json`，不要凭记忆。改代码前先读要改的文件。
-3. 需求含糊就问，一次问清：新分类、新标签、新专题、是否发布、是否加 front matter 字段。
+2. 看清现场：`git status`；题库数量读 `backend/data/study/index.json`，不要凭记忆。改代码前先读要改的文件。
+3. 需求含糊就问，一次问清：新专题、改动范围、是否动数据仓。
 4. 不顺手重构：只改任务相关文件；无关问题记下来告诉用户。
 
-### 4.2 动手时：小步、聚焦、可回退
+### 2.2 动手时：小步、聚焦、可回退
 
 - 一次只解决一个主题；内容改动与代码改动分开。
 - 写文件用 read/edit/write，不要用 `>` / `echo` 覆盖正文。
 - 改数据结构要全链路同步：schema → repository/service → 前端类型 → UI。
 - 新增页面：读者侧放 `frontend/src/features/<domain>/pages/`，路由进 `App.tsx`；后台放 `features/admin/`。
 - 新增接口：`features/<domain>/router_*.py`，在 `main.py` 注册；`/api/admin/*` 走登录守卫。
-- 大改先给方案：结构调整、拆系列、删章节，先说清「改哪里、为什么、影响什么」。
+- 大改先给方案：结构调整、大范围删改，先说清「改哪里、为什么、影响什么」。
 
-### 4.3 收尾：验证 + 汇报
+### 2.3 收尾：验证 + 汇报
 
 | 你改了什么 | 必须做的验证 |
 | --- | --- |
 | 任何 `.py` | `ruff check` + `ruff format --check` + `mypy` + `pytest` |
 | 任何 `.ts` / `.tsx` / 配置 | `npm run typecheck && npm run lint && npm run test && npm run build` |
-| 博客文章 / front matter | 打开 `/`、`/posts/<slug>`、`/blog/archive`；看目录；站内链接点一遍 |
-| 博客样式 | 亮/暗两套 + 窄屏（390px）各看一眼 |
-| 题库 JSON / 截图 | 跑 `skills/study-bank/SKILL.md` 3.7 的自检脚本；打开 `/study`、`/study/<topic>/<qid>` |
+| 题库 JSON / 截图 | 打开 `/study`、`/study/<topic>/<qid>` 核对题面、答案与截图 |
 | 后台 / 接口 | `/admin/login` → 新建 → 保存 → 预览 → 发布 → 撤回 → 删除，全流程走一遍 |
 | 复习页 / 学习设置 | 实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；关掉服务看降级提示 |
 | 伪装学习页 / 学习会话 | 实跑「抽题 → 答案逐字输出 → 评分 → 撤销」；检查只保留最近 10 轮、笔记面板与侧栏会话搜索 |
@@ -550,40 +510,30 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 
 **禁止**：不擅自 `git commit` / `git push`；不擅自把草稿「发布」；不声称「已验证」而实际没跑命令、没打开页面；不把临时脚本、截图、`.wip-*` 目录留在仓库。
 
-### 4.4 常见任务索引
+### 2.4 常见任务索引
 
 | 我想…… | 看 |
 | --- | --- |
-| 写一篇新博客 | `skills/blog-writing` 2.2 |
-| 给已有文章补内容 / 精简 / 调结构 | `skills/blog-writing` 2.3 |
-| 确认 front matter 怎么写 | `skills/blog-writing` 2.4 |
-| 查标签 / 分类该用哪个 | `skills/blog-writing` 2.5 |
-| 加一道题 / 改一道题的答案 | `skills/study-bank` 3.5 |
-| 从一份新 PDF 加一个专题 | `skills/study-bank` 3.8 |
-| 搞清楚 `backend/data/study/*.json` 的字段 | `skills/study-bank` 3.4 |
-| 重新抽取题库 / 同步上游 | `skills/study-bank` 3.3 |
 | 改复习页 / 学习设置 / 调度 | 1.10、`backend/data/README.md` |
 | 多机同步 / 推送 / 合并 / 覆盖 | 1.10、`backend/data/README.md` |
-| 新增页面 / 组件 / 接口、改主题与响应式 | 1.3、1.8、4.2 |
+| 新增页面 / 组件 / 接口、改主题与响应式 | 1.3、1.8、2.2 |
 | 改 AI 对话 / 悬浮窗 / 划词 | 1.11、`frontend/src/features/chat/` |
 | 改伪装学习页 / 学习会话 | 1.4、1.11、`frontend/src/features/disguise/` |
 | 部署到服务器 / 回滚线上版本 | 1.12 |
-| 排查「接口 500 / 图片 404 / 内容不更新」 | `skills/blog-writing` 2.11、`skills/study-bank` 3.9 |
+| 加题 / 改题 / 传截图 / 排查题库页面报错 | 1.7、`/admin/study?tab=bank` |
 
-### 4.5 本文件的维护
+### 2.5 本文件的维护
 
-- 目录、命令、数据契约、协作流程变化时，同一次改动里同步更新本文件；博客规则改 `skills/blog-writing/SKILL.md`，题库规则改 `skills/study-bank/SKILL.md`。
+- 目录、命令、数据契约、协作流程变化时，同一次改动里同步更新本文件；博客写作规则改 `backend/data/blog/AGENTS.md`。
 - 只写可复用的规范，不写一次性任务背景、对话过程、会随内容增长的清单。
 - 环境信息写平台约定（macOS/Linux 用 `.venv/bin`、Windows 用 `.venv\Scripts`），不写某台机器的绝对路径；
   数量用「数十个专题 / 上千道题」这类范围，不写会频繁变化的精确值。
 - 本文件超过 ~64 KB 会被工具截断；新增规则时先压缩旧表述。
 
-## 五、一句话总结
+## 三、一句话总结
 
 > **项目**：文件即数据库——`backend/data/blog/` 是文章与文章图片，`backend/data/study/` 是题库与截图，`frontend/public/images/` 只放头像、图标等固定资源；FastAPI 只出 JSON，React 负责页面。
 >
-> **博客**：先问清楚，再找关联，按「引子 → 问题 → 分层递进 → 收口」写；正文不写 `#` 一级标题，技术经得起查证，语言写给读者；新文章先进 `backend/data/blog/drafts/`。
->
-> **题库**：题干、答案、代码、截图逐字照录、以图为证；本仓库 JSON 是派生产物；改数据必须过自检、页面验收与独立审计。
+> **题库**：题干、答案、代码、截图逐字照录、以图为证；改题与传图统一走 `/admin/study?tab=bank`，改完打开题目页核对。
 >
 > **交付**：后端与前端检查全部跑过，相关页面打开过，改动与未验证项说清楚；不擅自提交、发布、外推。
