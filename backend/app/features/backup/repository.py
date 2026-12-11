@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import time
@@ -15,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.core.files import atomic_write_text
 
 STATE_FILE = "dev-learn-backup.json"
 GIT_TIMEOUT = 180
@@ -277,11 +277,7 @@ def read_state() -> dict[str, Any]:
 
 
 def write_state(state: dict[str, Any]) -> None:
-    target = _state_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp = target.with_name(f"{target.name}.tmp")
-    temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temp, target)
+    atomic_write_text(_state_path(), json.dumps(state, ensure_ascii=False, indent=2))
 
 
 def valid_branch(name: str) -> bool:

@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import logging
 import uuid
+from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
@@ -18,6 +19,7 @@ from app.core.paths import safe_join
 from app.features.media import service as media_service
 from app.features.review import service as review_service
 from app.features.study import admin_fields as fields
+from app.features.study import admin_files as files
 from app.features.study import admin_views as views
 from app.features.study import notes as note_store
 from app.features.study import repository
@@ -91,13 +93,6 @@ def get_question(topic_id: str, qid: str) -> AdminQuestion:
     return views.question_detail(topic, question)
 
 
-def _save_topic_and_index(topic: dict[str, Any]) -> None:
-    index = copy.deepcopy(repository.load_index())
-    views.refresh_index(index, topic)
-    repository.write_topic(topic["id"], topic)
-    repository.write_index(index)
-
-
 def _best_effort(sync: Any, action: str) -> tuple[bool, str]:
     try:
         return bool(sync()), ""
@@ -120,9 +115,12 @@ def create_question(payload: CreateQuestionRequest) -> QuestionMutationResponse:
         "id": qid,
         **question_fields,
     }
-    topic["questions"].append(question)
-    topic["count"] = len(topic["questions"])
-    _save_topic_and_index(topic)
+
+    def change(draft: dict[str, Any]) -> None:
+        draft["questions"].append(question)
+        draft["count"] = len(draft["questions"])
+
+    topic = repository.mutate_topic(payload.topic_id, change)
 
     synced, notice = _best_effort(
         lambda: review_service.sync_bank_create(topic, question), "复习卡片创建"
@@ -134,10 +132,16 @@ def create_question(payload: CreateQuestionRequest) -> QuestionMutationResponse:
 
 def update_question(topic_id: str, qid: str, payload: QuestionWrite) -> QuestionMutationResponse:
     topic = _topic_or_404(topic_id)
+    _, current = _question_at(topic, qid)
+    changes = fields.validate_question(topic, payload)
+
+    def change(draft: dict[str, Any]) -> None:
+        _, target = _question_at(draft, qid)
+        target.update(changes)
+        draft["count"] = len(draft["questions"])
+
+    topic = repository.mutate_topic(topic_id, change)
     _, question = _question_at(topic, qid)
-    question.update(fields.validate_question(topic, payload))
-    topic["count"] = len(topic["questions"])
-    _save_topic_and_index(topic)
 
     synced, notice = _best_effort(
         lambda: review_service.sync_bank_update(topic, question), "复习卡片同步"
@@ -147,44 +151,17 @@ def update_question(topic_id: str, qid: str, payload: QuestionWrite) -> Question
     )
 
 
-def _delete_files(topic: dict[str, Any], question: dict[str, Any]) -> None:
-    for note in note_store.note_entries(question):
-        for file in note["files"]:
-            try:
-                path = fields.public_file(topic, file["file"])
-            except AppError:
-                continue
-            if path.is_file():
-                path.unlink(missing_ok=True)
-
-
-def _rename_note_files(
-    topic: dict[str, Any], question: dict[str, Any], old_no: int, new_no: int
-) -> None:
-    prefix = f"q{old_no:03d}_"
-    for note in note_store.note_entries(question):
-        for file in note["files"]:
-            public = file["file"]
-            name = public.rsplit("/", 1)[-1]
-            if not name.startswith(prefix):
-                continue
-            new_name = f"q{new_no:03d}_" + name[len(prefix) :]
-            try:
-                source = fields.public_file(topic, public)
-                target = source.with_name(new_name)
-                if source.is_file():
-                    if target.is_file() and target != source:
-                        target.unlink()
-                    source.replace(target)
-            except (AppError, OSError):
-                log.warning("重命名笔记截图失败：%s → %s", public, new_name)
-            file["file"] = f"{public[: -len(name)]}{new_name}"
-
-
 def delete_question(topic_id: str, qid: str) -> DeleteQuestionResponse:
+    """删题：先落盘题库，再删卡片，最后把截图移进回收站。
+
+    顺序很重要——旧实现先删截图、先删卡片、最后才存 JSON，中途失败会留下
+    「JSON 里题目还在、截图和卡片已经没了」的永久裂图。现在任何一步失败，
+    磁盘上的题库都还是完整的；截图进了 `.trash/study/` 可以人工找回。
+    """
     topic = _topic_or_404(topic_id)
     position, target = _question_at(topic, qid)
     questions = topic["questions"]
+    target_key = target["key"]
 
     moves: list[tuple[str, str, dict[str, Any], int, int]] = []
     for index in range(position + 1, len(questions)):
@@ -197,23 +174,45 @@ def delete_question(topic_id: str, qid: str) -> DeleteQuestionResponse:
         moved["key"] = f"{topic['id']}/{new_id}"
         moves.append((original["key"], moved["key"], moved, original["no"], new_no))
 
+    # 1. 先把后续题号的截图改名计划算出来（此时还不动文件），并把新文件名写进草稿。
+    rename_plan: list[tuple[Path, Path]] = []
+    for _, _, moved, old_no, new_no in moves:
+        rename_plan.extend(files.plan_renames(topic, moved, old_no, new_no))
+
+    # 2. 题库落盘。这一步失败直接抛错，卡片、截图、文件名都还没动。
+    def change(draft: dict[str, Any]) -> None:
+        rest = draft["questions"][:position] + [moved for _, _, moved, _, _ in moves]
+        draft["questions"] = rest
+        draft["count"] = len(rest)
+        for _, _, moved, _, _ in moves:
+            _, draft_question = _question_at(draft, moved["id"])
+            draft_question.update(moved)
+
+    saved = repository.mutate_topic(topic_id, change)
+
+    # 3. JSON 已指向新文件名，现在真正改名；失败则回滚改名并保持 JSON 与实际一致。
+    try:
+        files.apply_renames(rename_plan)
+    except Exception:  # noqa: BLE001 - 改名失败不该让删题整体失败
+        log.exception("删题后重命名截图失败，正在回滚")
+        files.undo_renames(rename_plan)
+
+    # 4. 题库已落盘，再同步卡片。卡片同步失败不回滚题库（AGENTS 1.10 第 7 条）。
     card_deleted = False
     reindexed = 0
     if review_service.anki_available():
-        # 先处理卡片：同步进行中会抛 503，此时题库文件保持原样。
-        card_deleted = review_service.sync_bank_delete(target["key"])
-        if moves:
-            reindexed = review_service.sync_bank_reindex(
-                topic, [(old_key, new_key, moved) for old_key, new_key, moved, _, _ in moves]
-            )
+        try:
+            card_deleted = review_service.sync_bank_delete(target_key)
+            if moves:
+                reindexed = review_service.sync_bank_reindex(
+                    saved,
+                    [(old_key, new_key, moved) for old_key, new_key, moved, _, _ in moves],
+                )
+        except Exception:  # noqa: BLE001 - 题库已保存，卡片同步失败不回滚内容
+            log.exception("删除题目时卡片同步失败：%s", target_key)
 
-    _delete_files(topic, target)
-    for _, _, moved, old_no, new_no in moves:
-        _rename_note_files(topic, moved, old_no, new_no)
-
-    topic["questions"] = questions[:position] + [moved for _, _, moved, _, _ in moves]
-    topic["count"] = len(topic["questions"])
-    _save_topic_and_index(topic)
+    # 5. 最后把被删题的截图移进回收站；失败也不影响题库与卡片的一致性。
+    files.trash_files(topic, target)
     return DeleteQuestionResponse(card_deleted=card_deleted, reindexed=reindexed)
 
 

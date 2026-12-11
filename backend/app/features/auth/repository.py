@@ -9,13 +9,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import secrets
 import threading
 from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.core.files import atomic_write_text
 
 ALGORITHM = "pbkdf2_sha256"
 ITERATIONS = 600_000
@@ -62,7 +62,6 @@ def verify(password: str) -> bool:
 def write(password: str) -> None:
     """原子写入新密码；已有文件会被覆盖（仅初始化流程调用）。"""
     path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
     salt = secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ITERATIONS)
     record = {
@@ -71,7 +70,5 @@ def write(password: str) -> None:
         "salt": salt.hex(),
         "hash": digest.hex(),
     }
-    tmp = path.with_name(f"{path.name}.tmp")
     with _lock:
-        tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        atomic_write_text(path, json.dumps(record, ensure_ascii=False, indent=2))

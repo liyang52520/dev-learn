@@ -9,12 +9,12 @@
 from __future__ import annotations
 
 import json
-import os
 import threading
 from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.core.files import atomic_write_text
 
 _lock = threading.Lock()
 
@@ -64,13 +64,10 @@ def save(api_key: str | None) -> None:
     `api_key=None` 表示保留原值（后台表单提交时用户没改 key 字段）。
     传入空字符串则清空。
     """
-    current = _read()
-    new_record = {
-        "api_key": api_key.strip() if api_key is not None else current["api_key"],
-    }
-    path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp")
     with _lock:
-        tmp.write_text(json.dumps(new_record, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        # 读-改-写必须在同一把锁里，否则两个并发保存会互相覆盖。
+        current = _read()
+        new_record = {
+            "api_key": api_key.strip() if api_key is not None else current["api_key"],
+        }
+        atomic_write_text(_path(), json.dumps(new_record, ensure_ascii=False, indent=2))

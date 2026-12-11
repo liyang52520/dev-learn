@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import threading
 import time
 from pathlib import Path
 
 from app.core.config import settings
+from app.core.files import atomic_write_text
 from app.core.paths import safe_join
 from app.features.posts.schemas import PostType
 
@@ -70,13 +70,9 @@ def fingerprint(post_type: PostType) -> str:
 
 
 def write(post_type: PostType, slug: str, raw: str) -> Path:
-    directory = content_dir(post_type)
-    directory.mkdir(parents=True, exist_ok=True)
     file = file_of(post_type, slug)
     with _write_lock:
-        temp = file.with_name(f"{file.name}.tmp-{os.getpid()}-{time.time_ns()}")
-        temp.write_text(raw, encoding="utf-8")
-        os.replace(temp, file)
+        atomic_write_text(file, raw)
     return file
 
 

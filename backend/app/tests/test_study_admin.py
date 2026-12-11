@@ -21,6 +21,7 @@ from app.features.study.admin_schemas import (
 class _Settings:
     def __init__(self, study_dir: Path) -> None:
         self.study_dir = study_dir
+        self.trash_dir = study_dir.parent / ".trash"
 
 
 def _question(no: int, title: str, page: int) -> dict[str, Any]:

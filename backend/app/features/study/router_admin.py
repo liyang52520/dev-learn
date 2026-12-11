@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.security import guard_admin
@@ -59,4 +60,7 @@ async def upload_note(
     file: UploadFile = File(...),
 ) -> NoteUploadResponse:
     data = await file.read(settings.max_upload_bytes + 1)
-    return admin_service.upload_note(topic_id, no, group, file.content_type or "", data)
+    # 同样有 PIL 校验与写盘，走线程池。
+    return await run_in_threadpool(
+        admin_service.upload_note, topic_id, no, group, file.content_type or "", data
+    )
