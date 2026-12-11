@@ -70,3 +70,16 @@ class CreatePostRequest(ApiModel):
 
 class PreviewRequest(ApiModel):
     body: str = ""
+
+
+class BlogGuide(ApiModel):
+    """`backend/data/blog/AGENTS.md`：博客写作规范的正文与文件元信息。"""
+
+    content: str
+    size: int
+    updated_at: str
+    updated_display: str
+
+
+class BlogGuideUpdate(ApiModel):
+    content: str

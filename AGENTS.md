@@ -190,6 +190,7 @@ dev-learn/
 | GET/PUT/DELETE | `/api/admin/posts/{type}/{slug}` | 读取、保存、删除（`type` 为 `posts`/`drafts`） |
 | POST | `/api/admin/posts/{type}/{slug}/publish`、`/unpublish` | 发布 / 撤回（移动文件） |
 | POST | `/api/admin/preview`、`/api/admin/upload` | 整页预览、图片上传 |
+| GET/PUT | `/api/admin/blog/guide` | 读取 / 保存 `blog/AGENTS.md`（原子写） |
 | GET | `/api/health`、`/api/docs`、`/api/openapi.json` | 存活检查与 OpenAPI 文档 |
 
 ### 1.5 数据流
@@ -272,6 +273,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 5. 上传仅支持 png/jpeg/webp/gif、≤ 20 MB，服务端会校验真实图片头，落 `backend/data/blog/assets/images/uploads/`，返回 `/images/uploads/YYYY/MM/…`；`frontend/public/images/` 只放头像、站点图标等固定资源。
 6. `/admin/study?tab=bank` 是题库后台：左栏按专题筛选 + 关键词搜索（服务端截断 400 题并提示），右侧编辑题目标题、要点、别名、备注、答案 Markdown 与笔记；笔记可传截图或写 Markdown（一条笔记二选一，标题默认「笔记1」「笔记2」递增），截图上传只落 `assets/ev/`；新增按当前专题最大题号追加，删除会清理截图并前移后续题号。读写走 `features/study/admin_service.py`，卡片同步规则见 1.10。
 7. `/admin/study?tab=settings` 调每日新卡与复习上限，`?tab=stats` 看统计；`/admin/chat` 配 API Key、朗读/位置偏好与对话数据导入导出；`/admin/backup` 管 dev-anki 同步、冲突与安全引用（见 1.10）。
+8. `/admin` 顶部的「文章编写规范」卡片缩略展示 `backend/data/blog/AGENTS.md`；点开弹窗默认只读预览，切到编辑可改并原子保存，保存后下一位写稿者直接读到，不需要重启或重建前端。
 
 后台只编辑已知字段；手写在 front matter 里的额外字段会被保留，但新增字段的完整支持需同时改
 `features/posts/frontmatter.py`、`features/posts/schemas.py`、`frontend/src/types/models.ts` 与编辑器组件。

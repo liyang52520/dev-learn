@@ -119,3 +119,18 @@ def test_stats_counts_published_only(posts: _TempSettings) -> None:
     service._invalidate()
     stats = service.blog_stats()
     assert (stats.posts, stats.drafts, stats.tags, stats.categories) == (1, 1, 1, 1)
+
+
+def test_blog_guide_read_write(posts: _TempSettings) -> None:
+    """写作规范固定落在 blog/AGENTS.md，读写的字节必须原样保留。"""
+    assert service.read_blog_guide() is None
+    raw = "# 规范\n\n## 写作\n\n正文\n"
+    saved = service.save_blog_guide(raw)
+    assert saved.content == raw
+    assert saved.size == len(raw.encode("utf-8"))
+    assert saved.updated_at.endswith("Z")
+    assert saved.updated_display
+    assert (posts.content_dir / "AGENTS.md").read_text(encoding="utf-8") == raw
+    reread = service.read_blog_guide()
+    assert reread is not None
+    assert reread.content == raw

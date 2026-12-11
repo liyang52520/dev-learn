@@ -1,0 +1,292 @@
+/* ---------------- Writing guide ---------------- */
+
+.admin-guide {
+  width: 100%;
+  min-height: 116px;
+  margin-bottom: 26px;
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  gap: 24px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 180% at 100% 0%, var(--accent-soft), transparent 58%),
+    var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.admin-guide:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.admin-guide:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-guide:disabled {
+  cursor: progress;
+}
+
+.admin-guide.is-muted .admin-guide-title {
+  color: var(--muted);
+}
+
+.admin-guide.is-error {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+}
+
+.admin-guide-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-guide-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+.admin-guide-kicker code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-elev);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.admin-guide-title {
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.admin-guide-desc {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.admin-guide-meta {
+  margin-top: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.admin-guide-meta span + span::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--line-2);
+}
+
+.admin-guide-preview {
+  min-width: 0;
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.admin-guide-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.admin-guide-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.admin-guide-arrow {
+  transition: transform 0.16s ease;
+}
+
+.admin-guide:hover .admin-guide-arrow {
+  transform: translateX(3px);
+}
+
+/* ---------------- Guide modal ---------------- */
+
+.admin-modal.admin-guide-modal {
+  width: min(980px, calc(100vw - 40px));
+  height: min(860px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.admin-guide-head {
+  flex: none;
+  padding: 18px 22px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-guide-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-guide-modal-kicker {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+
+.admin-guide-head h2 {
+  margin-top: 6px;
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.admin-guide-modal-meta {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.admin-guide-modal-meta span + span::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--line-2);
+}
+
+.admin-guide-bar {
+  flex: none;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-elev);
+}
+
+.admin-guide-shortcut {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.admin-guide-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 26px clamp(20px, 4vw, 42px) 40px;
+  background: var(--surface);
+}
+
+.admin-guide-body.is-edit {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.admin-guide-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.admin-guide-prose.prose {
+  max-width: 830px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.admin-guide-prose.prose h1 {
+  margin: 0 0 0.9em;
+  padding-bottom: 0.6em;
+  border-bottom: 1px solid var(--line);
+  font-size: 27px;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.admin-guide-prose.prose h2 {
+  margin-top: 1.9em;
+  font-size: 23px;
+}
+
+.admin-guide-prose.prose h3 {
+  margin-top: 1.6em;
+  font-size: 17.5px;
+}
+
+.admin-guide-prose.prose p {
+  margin-bottom: 1.1em;
+}
+
+.admin-guide-foot {
+  flex: none;
+  padding: 13px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.admin-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-guide-status {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.admin-guide-status.is-dirty { color: var(--accent); }
+.admin-guide-status.is-ok { color: var(--ok); }
+.admin-guide-status.is-error { color: var(--danger); }
+.admin-guide-status.is-muted { color: var(--faint); }

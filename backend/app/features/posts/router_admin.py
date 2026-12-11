@@ -11,6 +11,8 @@ from app.core.pagination import ApiModel
 from app.core.security import guard_admin
 from app.features.posts import service
 from app.features.posts.schemas import (
+    BlogGuide,
+    BlogGuideUpdate,
     CreatePostRequest,
     PostMeta,
     PostType,
@@ -124,3 +126,18 @@ def preview(payload: PreviewRequest) -> PreviewResponse:
     rendered = render_markdown(payload.body)
     toc = [TocItem(depth=item.depth, text=item.text, id=item.id) for item in rendered.toc]
     return PreviewResponse(html=rendered.html, toc=toc)
+
+
+@router.get("/blog/guide", response_model=BlogGuide)
+def get_blog_guide() -> BlogGuide:
+    guide = service.read_blog_guide()
+    if guide is None:
+        raise AppError("blog/AGENTS.md 不存在", code="not_found", status=404)
+    return guide
+
+
+@router.put("/blog/guide", response_model=BlogGuide)
+def save_blog_guide(payload: BlogGuideUpdate) -> BlogGuide:
+    if not payload.content.strip():
+        raise AppError("写作规范不能为空", code="invalid_params", status=400)
+    return service.save_blog_guide(payload.content)

@@ -30,6 +30,19 @@
     grid-column: 1 / -1;
   }
 
+  .admin-guide {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+
+  .admin-guide-preview {
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
   .login-page {
     grid-template-columns: 1fr;
   }
@@ -145,6 +158,60 @@
 
   .admin-stats {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .admin-guide {
+    margin-bottom: 20px;
+  }
+
+  .admin-guide-excerpt {
+    -webkit-line-clamp: 2;
+  }
+
+  .admin-modal.admin-guide-modal {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 13px;
+  }
+
+  .admin-guide-head {
+    padding: 14px 16px;
+  }
+
+  .admin-guide-head h2 {
+    font-size: 19px;
+  }
+
+  .admin-guide-bar {
+    padding: 9px 16px;
+  }
+
+  .admin-guide-shortcut {
+    display: none;
+  }
+
+  .admin-guide-body {
+    padding: 18px 16px 28px;
+  }
+
+  .admin-guide-prose.prose h1 {
+    font-size: 22px;
+  }
+
+  .admin-guide-prose.prose h2 {
+    font-size: 20px;
+  }
+
+  .admin-guide-foot {
+    padding: 11px 16px;
+  }
+
+  .admin-guide-foot .admin-guide-status {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .login-form-wrap {

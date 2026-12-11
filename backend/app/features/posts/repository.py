@@ -14,9 +14,38 @@ from app.features.posts.schemas import PostType
 
 _write_lock = threading.Lock()
 
+GUIDE_NAME = "AGENTS.md"
+
 
 def content_dir(post_type: PostType) -> Path:
     return settings.content_dir / post_type
+
+
+def guide_file() -> Path:
+    """博客写作规范固定放在数据仓 blog/ 根目录，不属于 posts/drafts。"""
+    return safe_join(settings.content_dir, GUIDE_NAME)
+
+
+def read_guide() -> str | None:
+    try:
+        return guide_file().read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def guide_stamp() -> tuple[int, int] | None:
+    try:
+        stat = guide_file().stat()
+    except OSError:
+        return None
+    return (stat.st_mtime_ns, stat.st_size)
+
+
+def write_guide(raw: str) -> Path:
+    file = guide_file()
+    with _write_lock:
+        atomic_write_text(file, raw)
+    return file
 
 
 def file_of(post_type: PostType, slug: str) -> Path:

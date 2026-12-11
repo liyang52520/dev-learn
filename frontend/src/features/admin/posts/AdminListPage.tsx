@@ -9,6 +9,7 @@ import { AdminPager } from './AdminPager'
 import { AdminPostTable, type AdminRow } from './AdminPostTable'
 import { AdminStatsRow } from './AdminStatsRow'
 import { NewPostModal } from './NewPostModal'
+import { WritingGuideCard } from './WritingGuideCard'
 import { usePostListActions } from './usePostListActions'
 
 type Tab = 'all' | 'posts' | 'drafts'
@@ -91,6 +92,7 @@ export default function AdminListPage() {
           drafts={data?.drafts.length}
           categories={categories.size}
         />
+        <WritingGuideCard />
 
         <div className="admin-toolbar">
           <div className="admin-tabs">

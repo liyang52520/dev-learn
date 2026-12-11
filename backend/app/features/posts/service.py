@@ -5,10 +5,12 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from app.core.config import settings
 from app.features.posts import repository
 from app.features.posts.frontmatter import (
+    SHANGHAI,
     ParsedPost,
     build_meta,
     parse_post,
@@ -16,6 +18,7 @@ from app.features.posts.frontmatter import (
     slugify_title,
 )
 from app.features.posts.schemas import (
+    BlogGuide,
     FrontMatter,
     PostDetail,
     PostMeta,
@@ -144,6 +147,29 @@ def save_post(post_type: PostType, slug: str, front: FrontMatter, body: str) -> 
     extra = existing.extra if existing else {}
     repository.write(post_type, slug, serialize_post(front, body, extra))
     _invalidate()
+
+
+def read_blog_guide() -> BlogGuide | None:
+    """读 blog/AGENTS.md；文件不存在时返回 None。"""
+    raw = repository.read_guide()
+    stamp = repository.guide_stamp()
+    if raw is None or stamp is None:
+        return None
+    moment = datetime.fromtimestamp(stamp[0] / 1_000_000_000, SHANGHAI)
+    return BlogGuide(
+        content=raw,
+        size=len(raw.encode("utf-8")),
+        updated_at=moment.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        updated_display=moment.strftime("%Y-%m-%d %H:%M"),
+    )
+
+
+def save_blog_guide(content: str) -> BlogGuide:
+    repository.write_guide(content)
+    guide = read_blog_guide()
+    if guide is None:
+        raise RuntimeError("保存 AGENTS.md 失败")
+    return guide
 
 
 def delete_post(post_type: PostType, slug: str) -> bool:

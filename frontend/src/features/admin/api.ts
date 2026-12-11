@@ -6,6 +6,7 @@ import type {
   BackupResult,
   BackupStatus,
   BankListResponse,
+  BlogGuide,
   ChatConfig,
   ChatConfigUpdate,
   CreateQuestionRequest,
@@ -42,6 +43,14 @@ export function fetchMe(): Promise<AuthState> {
 
 export function listAdminPosts(status = '', q = ''): Promise<AdminPostList> {
   return apiGet<AdminPostList>('/api/admin/posts', { status, q })
+}
+
+export function fetchBlogGuide(): Promise<BlogGuide> {
+  return apiGet<BlogGuide>('/api/admin/blog/guide')
+}
+
+export function saveBlogGuide(content: string): Promise<BlogGuide> {
+  return apiSend<BlogGuide>('PUT', '/api/admin/blog/guide', { content })
 }
 
 export function fetchRawPost(type: string, slug: string): Promise<{ post: RawPost; type: string }> {

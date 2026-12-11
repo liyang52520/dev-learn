@@ -143,6 +143,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/blog/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Blog Guide */
+        get: operations["get_blog_guide_api_admin_blog_guide_get"];
+        /** Save Blog Guide */
+        put: operations["save_blog_guide_api_admin_blog_guide_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blog/archive": {
         parameters: {
             query?: never;
@@ -1100,6 +1118,25 @@ export interface components {
             slug: string;
             /** Count */
             count: number;
+        };
+        /**
+         * BlogGuide
+         * @description `backend/data/blog/AGENTS.md`：博客写作规范的正文与文件元信息。
+         */
+        BlogGuide: {
+            /** Content */
+            content: string;
+            /** Size */
+            size: number;
+            /** Updatedat */
+            updatedAt: string;
+            /** Updateddisplay */
+            updatedDisplay: string;
+        };
+        /** BlogGuideUpdate */
+        BlogGuideUpdate: {
+            /** Content */
+            content: string;
         };
         /** Body_upload_api_admin_upload_post */
         Body_upload_api_admin_upload_post: {
@@ -2253,6 +2290,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_blog_guide_api_admin_blog_guide_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogGuide"];
+                };
+            };
+        };
+    };
+    save_blog_guide_api_admin_blog_guide_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogGuideUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogGuide"];
                 };
             };
             /** @description Validation Error */
