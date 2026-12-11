@@ -353,6 +353,15 @@ npm run typecheck && npm run lint && npm run test && npm run build
    `undoToken`（10 分钟有效，按 `clientId` 隔离，`/api/review/undo` 校验），显示答案时调
    `/api/review/touch` 延长该卡有效期，避免长时间停留后被判过期。埋藏/暂停/标记走
    `POST /api/review/card-action`。
+   **评分不受「用户思考了多久」影响，但调度队列缓存不能乱刷新**：Anki 的 `answer_card` 只核对
+   *上次取卡结果*的队首，而这个缓存只在下一次 `get_queued_cards()` / `sched.counts()` 时重建。
+   只要期间没人刷新，用户干等 10 分钟、另一张学习卡早就到点，评分照样成功——这是正常用法，
+   不要加「先判队首」的预检查：那个检查自己就调 `get_queued_cards()`，会把本来能评的卡挤掉。
+   真正要防的是统计接口：`/api/review/stats` 前端每几秒调一次，若它内部调 `sched.counts()`
+   就会持续重建队列，把到点的学习卡顶回队首，让用户屏幕上这张变成 `not at top of queue`
+   （HEAD 上漏成 500）。因此 `schedule.counts()` 在「有卡正在展示」时（`pending.displayed()`）
+   只返回取卡时缓存的计数，队列空闲时才真去问 Anki；`answer` 保留 `InvalidInput` → 409
+   `stale_card` 兜底，前端据此重取同一张卡再评一次（`rate-core.ts`），不要静默丢弃用户的评分。
    学习日统一按 Anki 的凌晨 4 点换日（`features/review/daytime.py`），前端热力图与暂存都用服务端
    `todayKey`，不要用浏览器本地日期。
 4. 写操作校验 `Origin` 同源；全站接口与静态图片都要登录态。

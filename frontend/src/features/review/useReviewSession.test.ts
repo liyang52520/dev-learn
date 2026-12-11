@@ -171,8 +171,7 @@ describe('复习会话', () => {
     expect(result.current.phase).toBe('question')
   })
 
-  it('评分 409 且卡片找不回时才换卡，并提示已过期', async () => {
-    api.fetchQueue
+  it('评分 409 且卡片找不回时才换卡，并提示已过期', async () => {    api.fetchQueue
       .mockResolvedValueOnce(queueOf(makeCard(1)))
       .mockResolvedValueOnce(queueOf(makeCard(2)))
       .mockResolvedValueOnce(queueOf(makeCard(2)))
@@ -187,6 +186,29 @@ describe('复习会话', () => {
     expect(api.submitAnswer).toHaveBeenCalledTimes(1)
     expect(result.current.reviewed).toBe(0)
     expect(result.current.toast).toContain('过期')
+  })
+
+  it('评分遇到 stale_card 时重取同一张卡并重试，评分不能丢', async () => {
+    // 服务端只在「有人刷新过调度队列、且有学习卡刚好到点」时回 stale_card。
+    // 重取队列会把这张卡重新登记为待评分，重试通常成功——用户点的评分必须保住，
+    // 不能像旧实现那样直接换卡把它丢掉。
+    api.fetchQueue
+      .mockResolvedValueOnce(queueOf(makeCard(1)))
+      .mockResolvedValueOnce(queueOf(makeCard(1)))
+      .mockResolvedValueOnce(queueOf(makeCard(2)))
+    api.submitAnswer
+      .mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡的状态已变化'))
+      .mockResolvedValueOnce(answerResult(makeCard(2)))
+    const { result } = await mountReady()
+
+    await act(async () => {
+      await result.current.rate(3)
+    })
+
+    await waitFor(() => expect(result.current.card?.cardId).toBe(2))
+    expect(result.current.phase).toBe('question')
+    expect(result.current.reviewed).toBe(1)
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
   })
 
   it('评分失败进入错误态并保留服务端提示', async () => {

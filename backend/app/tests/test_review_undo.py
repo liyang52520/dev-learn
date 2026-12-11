@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.errors import AppError
-from app.features.review import schedule
+from app.features.review import pending, schedule
 
 
 @pytest.fixture(autouse=True)
@@ -27,11 +27,11 @@ def isolated_state(monkeypatch: pytest.MonkeyPatch):
         "progress",
         lambda client_id="": {"today": 1, "can_undo": False, "undo_token": None},
     )
-    schedule._pending = {}
-    schedule._active_undo = None
+    pending._pending = {}
+    pending._active_undo = None
     yield
-    schedule._pending = {}
-    schedule._active_undo = None
+    pending._pending = {}
+    pending._active_undo = None
 
 
 def fake_collection(monkeypatch: pytest.MonkeyPatch, *, undoable: bool = True):
@@ -46,7 +46,7 @@ def fake_collection(monkeypatch: pytest.MonkeyPatch, *, undoable: bool = True):
 
 def test_undo_token_is_bound_to_tab(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
-    schedule._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
+    pending._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
 
     assert schedule.can_undo("tab-a")
     assert not schedule.can_undo("tab-b")
@@ -54,7 +54,7 @@ def test_undo_token_is_bound_to_tab(monkeypatch: pytest.MonkeyPatch):
 
 def test_any_written_operation_clears_the_token(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
-    schedule._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
+    pending._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
 
     schedule.clear_undo()
 
@@ -63,19 +63,19 @@ def test_any_written_operation_clears_the_token(monkeypatch: pytest.MonkeyPatch)
 
 def test_reset_pending_drops_cards_and_undo(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
-    schedule._pending = {7: (None, 0.0, time.time() + 60)}
-    schedule._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
+    pending._pending = {7: (None, 0.0, time.time() + 60)}
+    pending._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
 
     schedule.reset_pending()
 
-    assert schedule._pending == {}
+    assert pending._pending == {}
     assert not schedule.can_undo("tab-a")
 
 
 def test_new_rating_replaces_the_previous_token(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
-    schedule._active_undo = {"token": "old", "client_id": "tab-a", "card_id": 7, "at": time.time()}
-    schedule._active_undo = {"token": "new", "client_id": "tab-a", "card_id": 8, "at": time.time()}
+    pending._active_undo = {"token": "old", "client_id": "tab-a", "card_id": 7, "at": time.time()}
+    pending._active_undo = {"token": "new", "client_id": "tab-a", "card_id": 8, "at": time.time()}
 
     with pytest.raises(AppError):
         schedule.undo("old", "tab-a")
@@ -103,21 +103,21 @@ def test_answer_keeps_states_snapshot_for_undo(monkeypatch: pytest.MonkeyPatch):
     states = SimpleNamespace(
         current=object(), again=object(), hard=object(), good=object(), easy=object()
     )
-    schedule._pending = {7: (states, time.time(), time.time() + 60)}
+    pending._pending = {7: (states, time.time(), time.time() + 60)}
 
     result = schedule.answer(7, 3, "tab-a")
 
     assert calls
-    assert schedule._active_undo is not None
-    assert schedule._active_undo["states"] is states
-    assert result["undo_token"] == schedule._active_undo["token"]
+    assert pending._active_undo is not None
+    assert pending._active_undo["states"] is states
+    assert result["undo_token"] == pending._active_undo["token"]
 
 
 def test_undo_puts_the_card_back_for_immediate_rerating(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
     states = object()
-    schedule._pending = {}
-    schedule._active_undo = {
+    pending._pending = {}
+    pending._active_undo = {
         "token": "tok",
         "client_id": "tab-a",
         "card_id": 7,
@@ -127,14 +127,14 @@ def test_undo_puts_the_card_back_for_immediate_rerating(monkeypatch: pytest.Monk
 
     schedule.undo("tok", "tab-a")
 
-    assert 7 in schedule._pending
-    assert schedule._pending[7][0] is states
+    assert 7 in pending._pending
+    assert pending._pending[7][0] is states
 
 
 def test_undo_rejects_other_tab_and_only_drops_that_card(monkeypatch: pytest.MonkeyPatch):
     calls = fake_collection(monkeypatch)
-    schedule._pending = {7: (None, 0.0, time.time() + 60), 8: (None, 0.0, time.time() + 60)}
-    schedule._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
+    pending._pending = {7: (None, 0.0, time.time() + 60), 8: (None, 0.0, time.time() + 60)}
+    pending._active_undo = {"token": "tok", "client_id": "tab-a", "card_id": 7, "at": time.time()}
 
     with pytest.raises(AppError):
         schedule.undo("tok", "tab-b")
@@ -142,17 +142,17 @@ def test_undo_rejects_other_tab_and_only_drops_that_card(monkeypatch: pytest.Mon
 
     schedule.undo("tok", "tab-a")
     assert calls == ["undo"]
-    assert 8 in schedule._pending
+    assert 8 in pending._pending
     assert not schedule.can_undo("tab-a")
 
 
 def test_expired_token_is_rejected(monkeypatch: pytest.MonkeyPatch):
     fake_collection(monkeypatch)
-    schedule._active_undo = {
+    pending._active_undo = {
         "token": "tok",
         "client_id": "tab-a",
         "card_id": 7,
-        "at": time.time() - schedule.UNDO_TTL - 1,
+        "at": time.time() - pending.UNDO_TTL - 1,
     }
 
     assert not schedule.can_undo("tab-a")

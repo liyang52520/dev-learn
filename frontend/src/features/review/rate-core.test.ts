@@ -99,6 +99,21 @@ describe('submitRating', () => {
     expect(api.submitAnswer).toHaveBeenCalledTimes(1)
   })
 
+  it('stale_card 会重取队列并重试一次，保住用户的评分', async () => {
+    // 服务端只有在「有人刷新过调度队列、且有学习卡刚好到点」时才回 stale_card，
+    // 此时重取队列能把这张卡重新登记为待评分，重试通常就能成功。
+    api.submitAnswer
+      .mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡的状态已变化'))
+      .mockResolvedValueOnce(result(makeCard(2)))
+    api.fetchQueue.mockResolvedValueOnce(queueOf(makeCard(1)))
+
+    const outcome = await submitRating(1, 3)
+
+    expect(outcome.kind).toBe('rated')
+    expect(api.fetchQueue).toHaveBeenCalledTimes(1)
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
+  })
+
   it('重试仍然 409 时判定为过期，只重试一次', async () => {
     api.submitAnswer.mockRejectedValue(new ApiError(409, 'stale_card', '这张卡已过期'))
     api.fetchQueue.mockResolvedValueOnce(queueOf(makeCard(1)))

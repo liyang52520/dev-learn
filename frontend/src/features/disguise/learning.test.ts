@@ -199,8 +199,7 @@ describe('伪装页学习会话', () => {
     expect(reply().learning?.rating).toBe(3)
   })
 
-  it('过期卡已不在队列时放弃评分并提示重新抽题', async () => {
-    const message = await submitCard()
+  it('过期卡已不在队列时放弃评分并提示重新抽题', async () => {    const message = await submitCard()
     api.fetchQueue.mockResolvedValue(queueOf())
     api.submitAnswer.mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡已过期'))
 
@@ -211,6 +210,20 @@ describe('伪装页学习会话', () => {
     expect(current.learning?.rating).toBeNull()
     expect(current.learning?.ratingPending).toBe(false)
     expect(current.learning?.notice).toContain('已过期')
+  })
+
+  it('评分遇到 stale_card 时重取同一张卡并重试，不丢评分', async () => {
+    const message = await submitCard()
+    api.fetchQueue.mockResolvedValue(queueOf(makeCard(1), makeCard(2)))
+    api.submitAnswer
+      .mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡的状态已变化'))
+      .mockResolvedValueOnce(answerResult(makeCard(2)))
+
+    await learning.rateAnswer(SESSION, message, 3)
+
+    const current = reply()
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
+    expect(current.learning?.rating).toBe(3)
   })
 
   it('撤销评分后清掉评分并重新取回该卡', async () => {
