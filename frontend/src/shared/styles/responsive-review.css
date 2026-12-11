@@ -25,7 +25,6 @@
 
   /* 热力图尺寸统一由 features/review/heatmap.css 控制（窄屏横向滚动，格子不小于 12px） */
 }
-
 @media (prefers-reduced-motion: reduce) {
   .review-done-mark,
   .review-done h1,
@@ -38,7 +37,6 @@
     animation: none;
   }
 }
-
 @media (max-width: 720px) {
   .review-top {
     gap: 10px;
@@ -65,9 +63,6 @@
   .review-bottom .review-rate {
     padding: 9px 10px 8px;
   }
-}
-
-@media (max-width: 720px) {
   .review-progress-item {
     gap: 6px;
   }
@@ -95,9 +90,6 @@
   .rate-key {
     display: none;
   }
-}
-
-@media (max-width: 720px) {
   .review-bottom .review-actions {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -110,9 +102,6 @@
   .review-answer {
     padding-bottom: 96px;
   }
-}
-
-@media (max-width: 720px) {
   .review-answer {
     padding-bottom: 84px;
   }
@@ -141,18 +130,15 @@
     display: none;
   }
 }
-
 @media (hover: none) {
   .rate-key,
   .review-shortcuts {
     display: none;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .review-launcher-skel { animation: none; }
 }
-
 @media (max-width: 720px) {
   .review-undo-icon {
     width: auto;

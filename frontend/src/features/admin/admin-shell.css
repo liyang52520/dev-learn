@@ -166,12 +166,12 @@ html.dark .admin-mark {
 }
 
 .admin-button.danger {
-  color: #c2413a;
-  border-color: color-mix(in srgb, #c2413a 25%, var(--line));
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 25%, var(--line));
 }
 
 .admin-button.danger:hover {
-  background: color-mix(in srgb, #c2413a 8%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .admin-button.ghost {

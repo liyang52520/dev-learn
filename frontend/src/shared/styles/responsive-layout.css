@@ -185,16 +185,6 @@
     width: calc(100% - 32px);
   }
 
-  .section-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .section-head h2 {
-    font-size: 28px;
-  }
-
   .post-row {
     grid-template-columns: 64px minmax(0, 1fr);
     gap: 16px;

@@ -64,9 +64,9 @@
 }
 
 .chat-admin-badge.is-ok {
-  border-color: color-mix(in srgb, #2f9e6e 32%, var(--line));
-  background: color-mix(in srgb, #2f9e6e 10%, transparent);
-  color: #2f9e6e;
+  border-color: color-mix(in srgb, var(--ok-strong) 32%, var(--line));
+  background: color-mix(in srgb, var(--ok-strong) 10%, transparent);
+  color: var(--ok-strong);
 }
 
 .chat-admin-input {
@@ -204,11 +204,11 @@
 }
 
 .chat-admin-note.is-ok {
-  color: #2f9e6e;
+  color: var(--ok-strong);
 }
 
 .chat-admin-note.is-error {
-  color: #c2413a;
+  color: var(--danger);
 }
 
 .chat-admin-actions {

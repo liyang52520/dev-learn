@@ -145,7 +145,7 @@
 .login-error {
   margin-top: 10px;
   font-size: 11.5px;
-  color: #c2413a;
+  color: var(--danger);
 }
 
 .login-form .admin-button {

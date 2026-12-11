@@ -190,7 +190,7 @@ html.dark .admin-badge.posts {
 }
 
 .admin-row-actions button.danger {
-  color: #c2413a;
+  color: var(--danger);
 }
 
 .admin-table-empty {

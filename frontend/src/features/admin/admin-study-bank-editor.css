@@ -179,7 +179,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #c2413a;
+  color: var(--danger);
   font-size: 10.5px;
   cursor: pointer;
 }

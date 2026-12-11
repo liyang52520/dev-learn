@@ -40,23 +40,23 @@
 }
 
 .admin-toast.is-success {
-  border-color: color-mix(in srgb, #1a7f4b 32%, var(--line));
-  background: color-mix(in srgb, #1a7f4b 7%, var(--surface));
-  color: #1a7f4b;
+  border-color: color-mix(in srgb, var(--ok) 32%, var(--line));
+  background: color-mix(in srgb, var(--ok) 7%, var(--surface));
+  color: var(--ok);
 }
 
 .admin-toast.is-success .admin-toast-icon {
-  background: #1a7f4b;
+  background: var(--ok);
 }
 
 .admin-toast.is-error {
-  border-color: color-mix(in srgb, #c2413a 32%, var(--line));
-  background: color-mix(in srgb, #c2413a 7%, var(--surface));
-  color: #c2413a;
+  border-color: color-mix(in srgb, var(--danger) 32%, var(--line));
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--danger);
 }
 
 .admin-toast.is-error .admin-toast-icon {
-  background: #c2413a;
+  background: var(--danger);
 }
 
 html.dark .admin-toast.is-success {
@@ -65,7 +65,7 @@ html.dark .admin-toast.is-success {
 }
 
 html.dark .admin-toast.is-success .admin-toast-icon {
-  background: #2f9e6a;
+  background: var(--ok-strong);
 }
 
 html.dark .admin-toast.is-error {
@@ -74,7 +74,7 @@ html.dark .admin-toast.is-error {
 }
 
 html.dark .admin-toast.is-error .admin-toast-icon {
-  background: #c2413a;
+  background: var(--danger);
 }
 
 @keyframes admin-toast-in {

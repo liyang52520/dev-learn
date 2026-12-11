@@ -1,33 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export { SITE_TITLE, useDocumentTitle } from './useDocumentTitle'
-
-type Theme = 'light' | 'dark'
-
-const KEY = 'yg-theme'
-
-// 与 tokens.css 的 --bg 保持一致：移动端浏览器地址栏跟随页面底色。
-const THEME_COLOR = { light: '#ffffff', dark: '#0b0d10' } as const
-
-function currentTheme(): Theme {
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-}
-
-export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(currentTheme)
-
-  useEffect(() => {
-    const dark = theme === 'dark'
-    document.documentElement.classList.toggle('dark', dark)
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
-    localStorage.setItem(KEY, theme)
-  }, [theme])
-
-  const toggle = useCallback(() => setTheme((value) => (value === 'dark' ? 'light' : 'dark')), [])
-
-  return { theme, toggle }
-}
+export { ThemeProvider, useTheme } from './theme'
 
 export function useDebounce<T>(value: T, delay = 220): T {
   const [delayed, setDelayed] = useState(value)

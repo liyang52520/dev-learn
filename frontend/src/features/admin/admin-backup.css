@@ -82,7 +82,7 @@
 
 .backup-warn {
   margin: 10px 0 0;
-  color: #c2413a;
+  color: var(--danger);
   font-size: 12.5px;
   line-height: 1.7;
 }
@@ -94,11 +94,11 @@
 }
 
 .backup-last.is-warn {
-  color: #c2413a;
+  color: var(--danger);
 }
 
 .backup-meta dd.is-warn {
-  color: #c2413a;
+  color: var(--danger);
 }
 
 .backup-list-head {
@@ -161,8 +161,8 @@
 }
 
 .backup-badge.is-warn {
-  background: color-mix(in srgb, #c2413a 12%, transparent);
-  color: #c2413a;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
 }
 
 .backup-branch-meta {
@@ -190,7 +190,7 @@
 }
 
 .backup-conflict {
-  border-color: color-mix(in srgb, #c2413a 28%, var(--line));
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--line));
 }
 
 .backup-conflicts {

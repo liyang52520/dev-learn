@@ -18,6 +18,11 @@
   --hm-3: rgba(54, 89, 227, 0.58);
   --hm-4: rgba(54, 89, 227, 0.82);
   --ember: #c25a2b;
+  /* 语义色：成功 / 危险。后台各处此前直接写死 #c2413a、#2f9e6e 等，
+     18 处红、3 种绿各写各的，改一处配色要翻七个文件。 */
+  --ok: #1a7f4b;
+  --ok-strong: #2f9e6e;
+  --danger: #c2413a;
   --code: #f7f8fa;
   --code-bar: rgba(17, 20, 26, 0.035);
   --code-muted: #667085;
@@ -57,8 +62,14 @@ html.dark {
   --surface-solid: #171a21;
   --ink: #e9e7e2;
   --ink-2: #c6c4bf;
+  /* 层级必须是 ink > ink-2 > muted > faint；暗色里 faint 要比 muted 更淡，
+     不能比 muted 更亮，否则「次要」比「更次要」还显眼。 */
   --muted: #8f939c;
-  --faint: #8b909a;
+  --faint: #7b8089;
+  /* 暗色下语义色要提亮，直接沿用亮色的深绿/深红会看不清 */
+  --ok: #4ec98b;
+  --ok-strong: #5fd39a;
+  --danger: #f0716a;
   --line: rgba(255, 255, 255, 0.08);
   --line-2: rgba(255, 255, 255, 0.16);
   --accent: #7c95ff;
