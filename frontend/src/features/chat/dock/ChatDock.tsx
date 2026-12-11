@@ -5,22 +5,13 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChatSurface } from '../ChatSurface'
 import { IconCloseOutline16, IconNewChatOutline20 } from '../components/base/icons'
 import { Toast } from '../components/base/Toast'
-import { showToast } from '../components/base/toastState'
-import { closeSearchPanel } from '../components/search/searchPanelState'
 import { SearchPanel } from '../components/search/SearchPanel'
 import { SessionView } from '../components/session/SessionView'
 import { Welcome } from '../components/session/Welcome'
-import { onUploadNotice } from '../services/attachments'
 import { clearDraft } from '../services/chat/drafts'
 import { sessionPath } from '../services/chat/sessionRoute'
-import { stopReadAloud } from '../services/speech/readAloud'
-import {
-  bindChatPersistence,
-  initChat,
-  newChat,
-  selectSession,
-  useChatStore,
-} from '../services/chat/store'
+import { initChat, newChat, selectSession, useChatStore } from '../services/chat/store'
+import { useChatBoot, useChatGlobalEffects } from '../services/chat/useChatBoot'
 import { useDock } from './dockState'
 import { useDockRect } from './useDockRect'
 import styles from './ChatDock.module.css'
@@ -50,20 +41,7 @@ export const ChatDock = ({
   const closeDock = useDock((state) => state.closeDock)
   const { rect, dragging, isMobile, startDrag } = useDockRect()
 
-  const ready = useChatStore((state) => state.ready)
-  const initError = useChatStore((state) => state.initError)
-  const activeId = useChatStore((state) => state.activeId)
-  const session = useChatStore((state) =>
-    state.activeId !== null && Object.hasOwn(state.sessionCache, state.activeId)
-      ? state.sessionCache[state.activeId]
-      : undefined
-  )
-  const streaming = useChatStore((state) =>
-    state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
-  )
-  const sessionLoadError = useChatStore((state) =>
-    state.activeId === null ? false : state.sessionLoadErrors[state.activeId] === true
-  )
+  const { ready, initError, activeId, session, streaming, sessionLoadError } = useChatBoot()
 
   useEffect(() => {
     if (!open) {
@@ -72,10 +50,8 @@ export const ChatDock = ({
     void initChat()
   }, [open])
 
-  useEffect(bindChatPersistence, [])
-  useEffect(() => onUploadNotice(showToast), [])
-  useEffect(closeSearchPanel, [activeId])
-  useEffect(stopReadAloud, [activeId])
+  // 悬浮窗没有会话搜索弹窗：⌘K 留给站点搜索，这里不接管。
+  useChatGlobalEffects(activeId, isMobile)
 
   // 悬浮窗属于当前页面：换页（或同页换内容）时先关闭，再丢弃上一页未发送的文字、附件与引用，避免串页
   const pageScope = `${location.key}:${scopeKey ?? ''}`

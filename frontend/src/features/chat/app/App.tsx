@@ -1,27 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
 import { useTranslate } from '../i18n/index'
 import { useSettings } from '../services/settings'
 import { useChatSessionRoute } from './route'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport'
 import { useDocumentTitle } from '@/shared/hooks'
-import {
-  bindChatPersistence,
-  initChat,
-  retrySaveSessions,
-  selectSession,
-  useChatStore,
-} from '../services/chat/store'
-import { closeSearchPanel } from '../components/search/searchPanelState'
+import { initChat, retrySaveSessions, selectSession } from '../services/chat/store'
+import { useChatBoot, useChatGlobalEffects } from '../services/chat/useChatBoot'
 import { SessionView } from '../components/session/SessionView'
 import { MobileHeader } from '../components/session/MobileHeader'
 import { Welcome } from '../components/session/Welcome'
 import { Toast } from '../components/base/Toast'
-import { showToast } from '../components/base/toastState'
-import { onUploadNotice } from '../services/attachments'
 import { Button } from '../components/base/Button'
-import { stopReadAloud } from '../services/speech/readAloud'
 import { ChatFrame } from '../components/frame/ChatFrame'
-import { closeMobileSider } from '../components/sider/mobileSiderState'
 import { SessionSearchDialog } from '../components/sider/SessionSearchDialog'
 import styles from './App.module.css'
 
@@ -31,29 +22,11 @@ export const App = () => {
   const locale = useSettings((state) => state.locale)
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
-  const ready = useChatStore((state) => state.ready)
-  const initError = useChatStore((state) => state.initError)
-  const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))
-  const importingHistory = useChatStore((state) => state.importingHistory)
-  const session = useChatStore((state) =>
-    state.activeId !== null && Object.hasOwn(state.sessionCache, state.activeId)
-      ? state.sessionCache[state.activeId]
-      : undefined
-  )
-  const sessionLoadError = useChatStore((state) =>
-    state.activeId === null ? false : state.sessionLoadErrors[state.activeId] === true
-  )
+  const { ready, initError, activeId, session, streaming, sessionLoadError, saveError, importingHistory, summaryTitle } =
+    useChatBoot()
   const frameRef = useMobileViewport(isMobile)
-  const streaming = useChatStore((state) =>
-    state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
-  )
-  const activeId = useChatStore((state) => state.activeId)
-  const summaryTitle = useChatStore((state) =>
-    state.activeId === null
-      ? undefined
-      : state.sessions.find((item) => item.id === state.activeId)?.title
-  )
   const [sessionSearchOpen, setSessionSearchOpen] = useState(false)
+  const openSearch = useCallback(() => setSessionSearchOpen(true), [])
 
   // 地址 ↔ 会话：/chat 是新建对话，/chat/<id> 是打开某段会话
   useChatSessionRoute()
@@ -64,38 +37,11 @@ export const App = () => {
   )
 
   usePreventPageScroll(isMobile)
+  useChatGlobalEffects(activeId, isMobile, { onSearchShortcut: openSearch })
 
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
-
-  // 文件数、存储空间达到上限时，附件上只显示「上传失败」，原因用 toast 说明
-  useEffect(() => onUploadNotice(showToast), [])
-  useEffect(bindChatPersistence, [])
-
-  // 搜索结果面板只属于当前会话
-  useEffect(closeSearchPanel, [activeId])
-  // 切换会话时停止朗读
-  useEffect(stopReadAloud, [activeId])
-  // 移动端选中会话、切换布局后收起抽屉
-  useEffect(closeMobileSider, [activeId, isMobile])
-
-  // /chat 下的 ⌘K / Ctrl+K 用于会话搜索；顶栏在聊天路由不再抢占该组合键
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') {
-        return
-      }
-      event.preventDefault()
-      setSessionSearchOpen(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  useEffect(() => {
-    void initChat()
-  }, [])
 
   return (
     <>
@@ -103,7 +49,7 @@ export const App = () => {
         frameRef={frameRef}
         isMobile={isMobile}
         collapsed={siderCollapsed}
-        onSearch={() => setSessionSearchOpen(true)}
+        onSearch={openSearch}
         notice={
           saveError ? (
             <div className={styles.saveError} role="alert">
