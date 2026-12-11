@@ -39,6 +39,10 @@ export const App = () => {
   usePreventPageScroll(isMobile)
   useChatGlobalEffects(activeId, isMobile, { onSearchShortcut: openSearch })
 
+  // 会话列表的首次读取必须由入口自己发起：没有它 `ready` 永远是 false，页面就停在加载态。
+  // 伪装页与悬浮窗各自也在入口里调，别把这一行挪进 `useChatBoot` 之类的共享层。
+  useEffect(() => void initChat(), [])
+
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])

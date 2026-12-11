@@ -410,6 +410,11 @@ npm run typecheck && npm run lint && npm run test && npm run build
    `Welcome mark="brand"`、`document.title`、`LOADING_TEXT`（说「会话」不说「对话」）、
    `renderExtra`/`onAttach`/`onSend` 都不进这一层——它们是伪装页的伪装面，合并进公共组件会让
    「改 `/chat` 顺手改坏伪装页」变成看不见的事故。JSX 骨架也各自持有，不做 `variant` 参数化复用。
+   **`useChatBoot()` 只读 store，不发起任何请求**：会话列表的首次读取
+   `useEffect(() => void initChat(), [])` 必须由每个入口自己调（`app/App.tsx`、`dock/ChatDock.tsx`、
+   `features/disguise/LearningPage.tsx` 三处）。漏掉这一行，`ready` 永远是 `false`，该入口会永久停在
+   加载态——`/chat` 就因此坏过一次（重构收口时被顺手删掉，伪装页留着才正常）。
+   `app/App.test.tsx` 守着这一条。
 10. 新对话页的问候语由 `i18n/greeting.ts` 提供，`/chat`、伪装学习页与悬浮窗共用同一份：
    按浏览器本地时间分六个时段（5/9/12/14/18/23 点为界）随机挑一句，重新进入新对话页换一句，
    停留跨过时段边界自动换；文案不进 i18n key 表（界面语言固定 zh-CN），每句控制在 12 个字以内，
