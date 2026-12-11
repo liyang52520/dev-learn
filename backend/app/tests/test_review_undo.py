@@ -83,13 +83,11 @@ def test_new_rating_replaces_the_previous_token(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_answer_keeps_states_snapshot_for_undo(monkeypatch: pytest.MonkeyPatch):
-    calls: list[object] = []
-    fake = SimpleNamespace(sched=SimpleNamespace(answer_card=calls.append))
-    monkeypatch.setattr(schedule.collection, "instance", lambda: fake)
+    calls: list[tuple[int, int]] = []
     monkeypatch.setattr(
         schedule,
-        "scheduler_pb2",
-        SimpleNamespace(CardAnswer=lambda **kwargs: kwargs),
+        "submit",
+        lambda card_id, states, rating, shown_at: calls.append((card_id, rating)),
     )
     monkeypatch.setattr(
         schedule,
@@ -107,7 +105,7 @@ def test_answer_keeps_states_snapshot_for_undo(monkeypatch: pytest.MonkeyPatch):
 
     result = schedule.answer(7, 3, "tab-a")
 
-    assert calls
+    assert calls == [(7, 3)]
     assert pending._active_undo is not None
     assert pending._active_undo["states"] is states
     assert result["undo_token"] == pending._active_undo["token"]

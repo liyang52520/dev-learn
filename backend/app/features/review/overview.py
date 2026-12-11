@@ -46,7 +46,7 @@ def _activity(ids: list[int]) -> tuple[int, int]:
         "select date(r.id / 1000, 'unixepoch', 'localtime', ?) as d, min(r.id) "
         "from revlog r join cards c on c.id = r.cid "
         f"where c.did in ({sql.placeholders(ids)}) group by d",
-        daytime.DAY_SHIFT,
+        daytime.day_shift(),
         *ids,
     )
     days = sorted((str(day), int(first)) for day, first in rows if day)

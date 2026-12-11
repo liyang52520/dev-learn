@@ -16,6 +16,8 @@ from typing import Any
 from app.features.review import collection
 
 MAX_STATES = 64
+# 快照只用来省掉评分前的排队校验；过期后 schedule.answer 会用最新队列状态补评，
+# 评分不会因为这里过期而丢失。
 PENDING_TTL = 30 * 60
 UNDO_TTL = 10 * 60
 

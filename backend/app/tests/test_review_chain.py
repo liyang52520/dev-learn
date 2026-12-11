@@ -120,28 +120,22 @@ def test_second_rating_without_undo_conflicts(live: TestClient) -> None:
 
 
 def test_recovery_after_pending_loss_succeeds(live: TestClient) -> None:
-    """前端 409 恢复的唯一依据：重取队列能把卡片重新登记为待评分。"""
+    """待评分快照丢了（30 分钟 TTL / 服务重启），评分也不能丢。
+
+    后端会用 Anki 的最新状态重建队列：只要这张卡仍在队首就直接完成评分，
+    不再要求浏览器先重取一次队列。
+    """
     card_id = _first_card(live)
 
     # 模拟 30 分钟 TTL 过期或服务重启：卡片没被评过，但已不在待评分表里。
     pending._pending.clear()
-    stale = live.post(
+    before = _today(live, "t3")
+    rated = live.post(
         "/api/review/answer",
         json={"cardId": card_id, "rating": 3, "clientId": "t3"},
     )
-    assert stale.status_code == 409
-    assert stale.json()["error"]["code"] == "card_not_pending"
-
-    requeued = live.get("/api/review/queue?limit=20").json()
-    assert any(card["cardId"] == card_id for card in requeued["cards"]), (
-        "重取队列没有找回同一张卡，rate-core.ts 的恢复路径会退化成「这张卡已过期」"
-    )
-
-    retried = live.post(
-        "/api/review/answer",
-        json={"cardId": card_id, "rating": 3, "clientId": "t3"},
-    )
-    assert retried.status_code == 200, "重取队列后重试同一评分仍然失败"
+    assert rated.status_code == 200, "快照丢失后评分失败：后端没有用最新队列状态补评"
+    assert _today(live, "t3") == before + 1
 
 
 def test_rating_non_head_card_conflicts_instead_of_500(live: TestClient) -> None:

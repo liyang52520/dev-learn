@@ -13,10 +13,10 @@ from typing import Any, cast
 from anki import scheduler_pb2
 from anki.cards import CardId
 from anki.errors import InvalidInput, UndoEmpty
-from anki.utils import int_time
 
 from app.core.errors import AppError
 from app.features.review import analytics, collection, pending
+from app.features.review.answering import fresh_states, submit
 
 STATE_NAMES = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
 
@@ -136,18 +136,18 @@ def queue_view(limit: int = 1) -> dict[str, Any]:
 def touch(card_id: int) -> dict[str, Any]:
     """显示答案时续期，避免「思考超过 30 分钟」在评分前过期。"""
     with collection.LOCK:
-        if not pending.peek(card_id):
-            raise AppError(
-                "这张卡已被其他标签页处理或服务已重启，请重新取卡",
-                code="card_not_pending",
-                status=409,
-            )
-        if not pending.extend(card_id):
+        if pending.extend(card_id):
+            return {"ok": True}
+        # 快照过期但卡仍在队首时重新登记；确实不在队首才让前端重新取卡。
+        states = fresh_states(card_id)
+        if states is None:
             raise AppError(
                 "这张卡已过期，请重新取卡",
                 code="stale_card",
                 status=409,
             )
+        pending.remember(card_id, states)
+        pending.mark_displayed(card_id)
     return {"ok": True}
 
 
@@ -156,46 +156,40 @@ def answer(card_id: int, rating: int, client_id: str = "") -> dict[str, Any]:
         raise AppError("rating 必须是 1-4", code="invalid_params", status=400)
     with collection.LOCK:
         cached = pending.peek(card_id)
-        if not cached:
-            raise AppError(
-                "这张卡已被其他标签页处理或服务已重启，请重新取卡",
-                code="card_not_pending",
-                status=409,
-            )
-        states, shown_at, expires_at = cached
-        if time.time() > expires_at:
-            pending.forget(card_id)
-            raise AppError(
-                "思考时间超过 30 分钟，这张卡已重新排队，请重新取卡",
-                code="stale_card",
-                status=409,
-            )
-        sched = cast(Any, collection.instance().sched)
-        new_state = {1: states.again, 2: states.hard, 3: states.good, 4: states.easy}[rating]
-        elapsed = int((time.time() - shown_at) * 1000)
-        try:
-            sched.answer_card(
-                scheduler_pb2.CardAnswer(
-                    card_id=card_id,
-                    current_state=states.current,
-                    new_state=new_state,
-                    # CardAnswer.rating 从 0 开始（AGAIN=0…EASY=3），站点传 1-4，必须减一。
-                    rating=cast(Any, rating - 1),
-                    answered_at_millis=int_time(1000),
-                    milliseconds_taken=max(0, min(elapsed, 120_000)),
+        shown_at = time.time()
+        states: Any | None = None
+        if cached is not None:
+            states, cached_shown, expires_at = cached
+            if shown_at > expires_at:
+                # 超过 30 分钟：快照作废，但卡可能仍排在队首，评分不该因此丢失。
+                pending.forget(card_id)
+                states = None
+            else:
+                shown_at = cached_shown
+        if states is None:
+            states = fresh_states(card_id)
+            if states is None:
+                raise AppError(
+                    "这张卡已不在队列最前面（可能已被其他标签页处理），请重新取卡",
+                    code="card_not_pending",
+                    status=409,
                 )
-            )
-        except InvalidInput:
-            # 只有「有人刷新过调度队列、且有学习卡刚好到点」时才会走到这里：
-            # 缓存队首变成了那张到点的学习卡，用户屏幕上这张就评不了了。
-            # 绝大多数情况（包括干等很久）Anki 都用缓存队列，评分照常成功，
-            # 所以这里不能做「先刷新队列核对队首」——那会把本来能评的卡挤掉。
-            pending.forget(card_id)
-            raise AppError(
-                "这张卡的状态已变化，请重新取卡",
-                code="stale_card",
-                status=409,
-            ) from None
+        for attempt in (0, 1):
+            try:
+                submit(card_id, states, rating, shown_at)
+                break
+            except InvalidInput:
+                # 评分期间队列被别处重建过：如果这张卡仍是队首，用最新状态补评一次；
+                # 否则回 409 让前端重取。绝不能把用户的评分静默丢掉。
+                fresh = fresh_states(card_id)
+                if attempt == 1 or fresh is None:
+                    pending.forget(card_id)
+                    raise AppError(
+                        "这张卡的状态已变化，请重新取卡",
+                        code="stale_card",
+                        status=409,
+                    ) from None
+                states = fresh
         pending.forget(card_id)
         token = pending.issue_undo(card_id, states, client_id)
         collection.mark_dirty()

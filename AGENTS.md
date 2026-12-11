@@ -368,8 +368,12 @@ npm run typecheck && npm run lint && npm run test && npm run build
    （HEAD 上漏成 500）。因此 `schedule.counts()` 在「有卡正在展示」时（`pending.displayed()`）
    只返回取卡时缓存的计数，队列空闲时才真去问 Anki；`answer` 保留 `InvalidInput` → 409
    `stale_card` 兜底，前端据此重取同一张卡再评一次（`rate-core.ts`），不要静默丢弃用户的评分。
-   学习日统一按 Anki 的凌晨 4 点换日（`features/review/daytime.py`），前端热力图与暂存都用服务端
-   `todayKey`，不要用浏览器本地日期。
+   待评分快照丢失（服务重启、超过 30 分钟、别的标签页刷新过队列）时，`answer` / `touch` 会
+   重建队列并用 Anki 的最新状态补评：只要这张卡仍排在队首就直接完成，只有确实不在队首才回 409，
+   评分不会因为快照过期而丢失。
+   学习日统一按 Anki 的换日设置（`collection` 的 `rollover`，默认凌晨 4 点）切分，热力图与活跃
+   天数的 SQL 偏移由 `features/review/daytime.py` 从 `next_day_at` 推导，不要写死 4 点；前端
+   热力图与暂存都用服务端 `todayKey`，不要用浏览器本地日期。
 4. 写操作校验 `Origin` 同源；除博客只读接口与 `/images/**` 外，接口与静态图片都要登录态。
 5. 改这块必须验：后端检查全绿，并实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；
    伪装学习页复用同一条评分与撤销链路，也要一并点一遍。

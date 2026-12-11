@@ -36,7 +36,7 @@ def invalidate(*, full: bool = False) -> None:
 
 
 def _streak(active: set[str]) -> int:
-    cursor = (datetime.now() - timedelta(hours=4)).date()
+    cursor = (datetime.now() - timedelta(hours=daytime.rollover_hour())).date()
     if cursor.isoformat() not in active:
         cursor -= timedelta(days=1)
     streak = 0
@@ -92,7 +92,7 @@ def build() -> tuple[list[dict[str, Any]], int, int, int]:
                 "select distinct date(r.id / 1000, 'unixepoch', 'localtime', ?) as d "
                 "from revlog r join cards c on c.id = r.cid "
                 f"where r.id > ? and c.did in ({marks})",
-                daytime.DAY_SHIFT,
+                daytime.day_shift(),
                 last_id,
                 *ids,
             )
@@ -119,7 +119,7 @@ def build() -> tuple[list[dict[str, Any]], int, int, int]:
                 "select distinct date(r.id / 1000, 'unixepoch', 'localtime', ?) as d "
                 "from revlog r join cards c on c.id = r.cid "
                 f"where r.id >= ? and c.did in ({marks})",
-                daytime.DAY_SHIFT,
+                daytime.day_shift(),
                 int((now - ACTIVE_DAYS * 86400) * 1000),
                 *ids,
             )
@@ -171,7 +171,7 @@ def _day_rows(ids: list[int], days: int = 183) -> list[dict[str, Any]]:
         "select date(r.id / 1000, 'unixepoch', 'localtime', ?) as d, count(distinct r.cid) "
         "from revlog r join cards c on c.id = r.cid "
         f"where r.id >= ? and c.did in ({sql.placeholders(ids)}) group by d order by d",
-        daytime.DAY_SHIFT,
+        daytime.day_shift(),
         cutoff,
         *ids,
     )
