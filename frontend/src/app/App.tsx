@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 
 import { DocumentTitle } from './DocumentTitle'
 import { Providers } from './providers'
@@ -43,13 +43,8 @@ export function App() {
         <ScrollToTop />
         <Suspense fallback={<PageSkeleton />}>
           <Routes>
-            <Route
-              element={
-                <AdminGuard>
-                  <SiteLayout />
-                </AdminGuard>
-              }
-            >
+            {/* 博客是公开面：匿名读者可以直接浏览文章、归档、标签与分类 */}
+            <Route element={<SiteLayout />}>
               <Route index element={<HomePage />} />
               <Route path="posts/:slug" element={<PostPage />} />
               <Route path="blog/archive" element={<ArchivePage />} />
@@ -57,9 +52,18 @@ export function App() {
               <Route path="blog/tags/:tag" element={<TagPage />} />
               <Route path="blog/categories" element={<CategoriesPage />} />
               <Route path="blog/categories/:category" element={<CategoryPage />} />
-              <Route path="study" element={<StudyIndexPage />} />
-              <Route path="study/:topic" element={<TopicPage />} />
-              <Route path="study/:topic/:qid" element={<QuestionPage />} />
+              {/* 学习区仍需登录：未登录会被守卫送回登录页 */}
+              <Route
+                element={
+                  <AdminGuard>
+                    <Outlet />
+                  </AdminGuard>
+                }
+              >
+                <Route path="study" element={<StudyIndexPage />} />
+                <Route path="study/:topic" element={<TopicPage />} />
+                <Route path="study/:topic/:qid" element={<QuestionPage />} />
+              </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route

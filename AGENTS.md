@@ -128,8 +128,11 @@ dev-learn/
 | `/admin`、`/admin/login`、`/admin/study`、`/admin/chat`、`/admin/backup` | 文章列表、登录、学习与统计（`?tab=stats\|bank\|settings`）、AI 设置、数据备份 |
 | `/admin/edit/:type/:slug`、`/admin/preview/:type/:slug` | 编辑器、整页预览（`type` 只能是 `posts`/`drafts`） |
 
-站点是单人使用，**除 `/admin/login` 与 `/disguise/` 静态入口外所有页面都要登录**：
-未登录访问任意 React 路由会跳 `/admin/login`，登录后回到原地址。站点顶栏（博客/学习页）提供博客、学习、AI 三个导航，右侧是搜索（`/` 或 `⌘K`）、
+站点只有一个人使用，但**博客对所有人开放**：`/`、`/posts/:slug`、`/blog/**` 与它们的只读接口
+（`/api/posts*`、`/api/blog/**`，仅 GET/HEAD）以及 `/images/**` 不需要登录，匿名读者看到顶栏只有
+「博客」与「登录」，没有搜索、学习、AI 与设置入口，也不会挂载划词对话浮层。
+**其余页面（学习、复习、AI 对话、后台）与所有写接口、题库、搜索、对话接口仍要求登录**：
+未登录访问这些 React 路由会跳 `/admin/login`，登录后回到原地址。登录后站点顶栏（博客/学习页）提供博客、学习、AI 三个导航，右侧是搜索（`/` 或 `⌘K`）、
 主题切换与设置菜单（进入内容后台、退出登录）；后台顶栏提供文章、学习、AI、备份四个入口，
 右侧菜单返回站点或退出登录。
 
@@ -257,8 +260,11 @@ npm run typecheck && npm run lint && npm run test && npm run build
    密码来源：`ADMIN_PASSWORD` 环境变量优先；没有环境变量时，首次访问由页面通过 `POST /api/admin/auth/setup`
    设置（至少 8 位，PBKDF2 哈希写 `backend/data/auth/admin.json`），之后 `POST /api/admin/auth/login` 校验。
    站点只有一个人用，`core/security.py` 的全站守卫统一拦截：除登录/首次设置/登出/登录态、
-   健康检查与 OpenAPI 文档（`/api/docs`、`/api/openapi.json`）外，所有 `/api/*`、`/images/*`、
-   `/study/**` 图片都要求登录；SPA 页面由前端 `AdminGuard` 跳登录页。登录失败按 IP 计数，
+   健康检查与 OpenAPI 文档（`/api/docs`、`/api/openapi.json`）外，所有接口都要求登录；
+   **唯一例外是博客只读面**——`/api/posts*`、`/api/blog/**` 的 GET/HEAD，以及 `/images/**`
+   （文章配图与头像）匿名可取，`/study/**` 截图、题库、搜索、复习、对话、后台接口一律仍需登录。
+   新加接口默认落在守卫内，要公开必须同时改白名单并补 `tests/test_security.py`。
+   SPA 页面由前端 `AdminGuard` 跳登录页。登录失败按 IP 计数，
    连续失败会短暂锁定。
 2. `/admin` 支持「全部 / 已发布 / 草稿」筛选与关键词过滤；「新建文章」默认建在 `backend/data/blog/drafts`，文件名由标题 slug 化。
 3. 编辑器字段：`title`、`date`、`tags`（逗号分隔）、`categories`（逗号分隔）、`description`、`cover`；正文用 CodeMirror，`⌘/Ctrl+S` 保存，右侧实时预览。
@@ -364,7 +370,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
    `stale_card` 兜底，前端据此重取同一张卡再评一次（`rate-core.ts`），不要静默丢弃用户的评分。
    学习日统一按 Anki 的凌晨 4 点换日（`features/review/daytime.py`），前端热力图与暂存都用服务端
    `todayKey`，不要用浏览器本地日期。
-4. 写操作校验 `Origin` 同源；全站接口与静态图片都要登录态。
+4. 写操作校验 `Origin` 同源；除博客只读接口与 `/images/**` 外，接口与静态图片都要登录态。
 5. 改这块必须验：后端检查全绿，并实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；
    伪装学习页复用同一条评分与撤销链路，也要一并点一遍。
 6. 任何 git 改动工作区前必须关闭 collection；备份模块统一走 `prepare_sync / close_for_sync / resume_after_sync`。
@@ -527,6 +533,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 任何 `.ts` / `.tsx` / 配置 | `npm run typecheck && npm run lint && npm run test && npm run build` |
 | 题库 JSON / 截图 | 打开 `/study`、`/study/<topic>/<qid>` 核对题面、答案与截图 |
 | 后台 / 接口 | `/admin/login` → 新建 → 保存 → 预览 → 发布 → 撤回 → 删除，全流程走一遍 |
+| 登录边界（`core/security.py`、`AdminGuard`） | 退出登录后无痕窗口开 `/`、文章页与 `/study`：前台可读、学习区跳登录；`curl` 确认 `/api/posts`、`/api/blog/*`、`/images/**` 为 200，`/api/study`、`/api/search`、`/api/review/*`、`/api/chat/*`、`/api/admin/*` 为 401 |
 | 复习页 / 学习设置 | 实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；关掉服务看降级提示 |
 | 伪装学习页 / 学习会话 | 实跑「抽题 → 答案逐字输出 → 评分 → 撤销」；检查只保留最近 10 轮、笔记面板与侧栏会话搜索 |
 | 会话地址（`/chat`、`/disguise/chat`） | 点会话看地址变成 `…/<id>`、点「开启新对话」回到基路径；刷新、粘贴地址、前进/后退都恢复对应会话；删掉当前会话或访问不存在的 id 时退回新建对话页 |

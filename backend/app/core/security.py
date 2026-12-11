@@ -105,7 +105,18 @@ _PUBLIC_API = {
     "/api/admin/auth/logout",
     "/api/admin/auth/me",
 }
+# 读者侧只读接口：只有已发布文章与归档/标签/分类，不登录也能看。
+# 严格限定 GET/HEAD，且逐段匹配，避免把 /api/posts-xxx 之类的路径误放出去；
+# 写作、题库、复习、对话、搜索等接口一律仍需登录。
+_PUBLIC_READ_EXACT = {"/api/posts"}
+_PUBLIC_READ_PREFIXES = ("/api/posts/", "/api/blog/")
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+
+
+def _is_public_read(path: str, method: str) -> bool:
+    if method not in {"GET", "HEAD"}:
+        return False
+    return path in _PUBLIC_READ_EXACT or path.startswith(_PUBLIC_READ_PREFIXES)
 
 
 def _requires_login(path: str, method: str) -> bool:
@@ -113,8 +124,12 @@ def _requires_login(path: str, method: str) -> bool:
         return False
     if path in _PUBLIC_API or path.startswith("/api/docs") or path == "/api/openapi.json":
         return False
+    if _is_public_read(path, method):
+        return False
     if path.startswith(("/assets/", "/images/")):
-        return path.startswith("/images/")
+        # 构建产物、文章配图与站点头像：只读资源匿名可取，
+        # 其他方法仍要登录，避免以后在 /images 下新增写接口时被顺带放开。
+        return method not in {"GET", "HEAD"}
     if path.startswith("/study/"):
         # /study/** 既放笔记截图，也放前端路由；只有图片需要登录。
         return Path(path).suffix.lower() in _IMAGE_SUFFIXES
@@ -122,7 +137,7 @@ def _requires_login(path: str, method: str) -> bool:
 
 
 def install_site_guard(app: FastAPI) -> None:
-    """整站登录：除登录页所需资源外，所有数据接口与图片都要求有效 cookie。"""
+    """除博客只读内容外，其余数据接口与图片都要求有效 cookie。"""
 
     @app.middleware("http")
     async def _guard(request: Request, call_next):  # type: ignore[no-untyped-def]

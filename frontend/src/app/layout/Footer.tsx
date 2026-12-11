@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
 
+import { useAuth } from '@/features/admin/auth/useAuth'
 import { BrandMark } from '@/shared/components/BrandMark'
 import { SITE } from './Header'
 
 export function Footer() {
+  // 学习区需要登录；匿名读者只看到公开的博客入口。
+  const { authenticated } = useAuth()
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -16,7 +19,7 @@ export function Footer() {
         </div>
         <div className="footer-links">
           <Link to="/">博客</Link>
-          <Link to="/study">学习</Link>
+          {authenticated && <Link to="/study">学习</Link>}
           <a href={SITE.github} target="_blank" rel="noreferrer" aria-label="GitHub">
             GitHub
           </a>

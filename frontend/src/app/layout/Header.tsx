@@ -1,16 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 
-import { logout } from '@/features/admin/api'
+import { AccountMenu } from '@/features/admin/auth/AccountMenu'
+import { useAuth } from '@/features/admin/auth/useAuth'
 import { BrandMark } from '@/shared/components/BrandMark'
-import {
-  LogoutIcon,
-  MoonIcon,
-  SearchIcon,
-  SettingsIcon,
-  SunIcon,
-} from '@/shared/components/Icons'
+import { MoonIcon, SearchIcon, SunIcon } from '@/shared/components/Icons'
 import { useHeaderVisibility, useTheme } from '@/shared/hooks'
 
 const SearchDialog = lazy(() => import('@/features/search/components/SearchDialog'))
@@ -24,35 +18,17 @@ const SITE = {
 export function Header() {
   const { pathname } = useLocation()
   const { theme, toggle } = useTheme()
-  const navigate = useNavigate()
-  const client = useQueryClient()
+  // 博客对匿名读者开放；学习、AI、搜索与后台只在登录后出现。
+  const { authenticated } = useAuth()
   const [searchOpen, setSearchOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
   const { hidden, snapping } = useHeaderVisibility(pathname)
 
   useEffect(() => {
-    setMenuOpen(false)
-  }, [pathname])
+    if (!authenticated) setSearchOpen(false)
+  }, [authenticated])
 
   useEffect(() => {
-    if (!menuOpen) return
-    const onPointer = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointer)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
-
-  useEffect(() => {
+    if (!authenticated) return
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
@@ -73,24 +49,13 @@ export function Header() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [authenticated])
 
   const isBlog = pathname === '/' || pathname.startsWith('/posts') || pathname.startsWith('/blog')
   const isStudy = pathname.startsWith('/study')
   const isChat = pathname.startsWith('/chat')
   const dark = theme === 'dark'
   const headerClass = `site-header${hidden ? ' is-hidden' : ''}${snapping ? ' is-snap' : ''}`
-
-  const signOut = async () => {
-    setLoggingOut(true)
-    try {
-      await logout()
-    } catch {
-      // cookie 可能已经失效，仍然离开当前页面。
-    }
-    client.clear()
-    navigate('/admin/login', { replace: true })
-  }
 
   return (
     <>
@@ -108,26 +73,32 @@ export function Header() {
             <Link to="/" className={isBlog ? 'nav-link active' : 'nav-link'}>
               博客
             </Link>
-            <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
-              学习
-            </Link>
-            {/* 顶部导航始终保留 AI 入口；页面内的悬浮窗由划词与「追问 AI」打开 */}
-            <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
-              AI
-            </Link>
+            {authenticated && (
+              <>
+                <Link to="/study" className={isStudy ? 'nav-link active' : 'nav-link'}>
+                  学习
+                </Link>
+                {/* 顶部导航始终保留 AI 入口；页面内的悬浮窗由划词与「追问 AI」打开 */}
+                <Link to="/chat" className={isChat ? 'nav-link active' : 'nav-link'}>
+                  AI
+                </Link>
+              </>
+            )}
           </nav>
 
           <div className="header-actions">
-            <button
-              className="search-trigger"
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="搜索"
-            >
-              <SearchIcon className="icon" />
-              <span>搜索</span>
-              <kbd>/</kbd>
-            </button>
+            {authenticated && (
+              <button
+                className="search-trigger"
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="搜索"
+              >
+                <SearchIcon className="icon" />
+                <span>搜索</span>
+                <kbd>/</kbd>
+              </button>
+            )}
             <button
               className="icon-button"
               type="button"
@@ -137,42 +108,12 @@ export function Header() {
               {dark ? <SunIcon className="icon" /> : <MoonIcon className="icon" />}
             </button>
 
-            <div className="account-menu-wrap" ref={menuRef}>
-              <button
-                className={menuOpen ? 'icon-button is-open' : 'icon-button'}
-                type="button"
-                onClick={() => setMenuOpen((value) => !value)}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label="设置与账户"
-              >
-                <SettingsIcon className="icon" />
-              </button>
-              {menuOpen && (
-                <div className="account-menu" role="menu">
-                  <p className="account-menu-label">站点管理</p>
-                  <Link role="menuitem" to="/admin" onClick={() => setMenuOpen(false)}>
-                    设置
-                  </Link>
-                  <div className="account-menu-sep" />
-                  <button
-                    role="menuitem"
-                    type="button"
-                    className="account-menu-danger"
-                    onClick={() => void signOut()}
-                    disabled={loggingOut}
-                  >
-                    <LogoutIcon className="icon" />
-                    {loggingOut ? '退出中…' : '退出登录'}
-                  </button>
-                </div>
-              )}
-            </div>
+            <AccountMenu />
           </div>
         </div>
       </header>
       {/* 弹层放在 header 外：header 的 backdrop-filter 会把 fixed 子元素限制在头部高度内 */}
-      {searchOpen && (
+      {authenticated && searchOpen && (
         <Suspense fallback={null}>
           <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
         </Suspense>

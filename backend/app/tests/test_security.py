@@ -17,6 +17,60 @@ from app.core.config import settings
 from app.core.errors import AppError, install_error_handlers
 
 
+def _register_blog_routes(app: FastAPI) -> None:
+    @app.get("/api/posts")
+    def posts() -> dict[str, str]:
+        return {"ok": "posts"}
+
+    @app.get("/api/posts/{slug}")
+    def post_detail(slug: str) -> dict[str, str]:
+        return {"ok": slug}
+
+    @app.get("/api/blog/tags/{tag}")
+    def blog_tag(tag: str) -> dict[str, str]:
+        return {"ok": tag}
+
+    @app.post("/api/blog/tags/{tag}")
+    def blog_tag_write(tag: str) -> dict[str, str]:
+        return {"ok": tag}
+
+
+def _register_private_routes(app: FastAPI) -> None:
+    @app.get("/api/study")
+    def study_index() -> dict[str, str]:
+        return {"ok": "study"}
+
+    @app.get("/api/search")
+    def search() -> dict[str, str]:
+        return {"ok": "search"}
+
+    @app.post("/api/review/answer", dependencies=[Depends(security.check_origin)])
+    def answer() -> dict[str, str]:
+        return {"ok": "answered"}
+
+    @app.get("/images/a.png")
+    def image() -> dict[str, str]:
+        return {"ok": "image"}
+
+    @app.get("/study/topic-01/a.png")
+    def study_image() -> dict[str, str]:
+        return {"ok": "study-image"}
+
+    @app.get("/study/topic-01")
+    def study_page() -> dict[str, str]:
+        return {"ok": "study-page"}
+
+
+def _register_error_routes(app: FastAPI) -> None:
+    @app.get("/api/boom")
+    def boom() -> dict[str, str]:
+        raise AppError("出错了", code="teapot", status=418, fields={"x": "y"})
+
+    @app.get("/api/crash")
+    def crash() -> dict[str, str]:
+        raise RuntimeError("boom")
+
+
 @pytest.fixture()
 def app() -> FastAPI:
     instance = FastAPI()
@@ -27,34 +81,9 @@ def app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @instance.get("/api/posts")
-    def posts() -> dict[str, str]:
-        return {"ok": "posts"}
-
-    @instance.post("/api/review/answer", dependencies=[Depends(security.check_origin)])
-    def answer() -> dict[str, str]:
-        return {"ok": "answered"}
-
-    @instance.get("/images/a.png")
-    def image() -> dict[str, str]:
-        return {"ok": "image"}
-
-    @instance.get("/study/topic-01/a.png")
-    def study_image() -> dict[str, str]:
-        return {"ok": "study-image"}
-
-    @instance.get("/study/topic-01")
-    def study_page() -> dict[str, str]:
-        return {"ok": "study-page"}
-
-    @instance.get("/api/boom")
-    def boom() -> dict[str, str]:
-        raise AppError("出错了", code="teapot", status=418, fields={"x": "y"})
-
-    @instance.get("/api/crash")
-    def crash() -> dict[str, str]:
-        raise RuntimeError("boom")
-
+    _register_blog_routes(instance)
+    _register_private_routes(instance)
+    _register_error_routes(instance)
     return instance
 
 
@@ -77,20 +106,40 @@ def test_public_endpoints_are_reachable_without_login(anonymous: TestClient) -> 
     assert anonymous.get("/api/health").status_code == 200
 
 
-def test_data_api_requires_login(anonymous: TestClient) -> None:
-    response = anonymous.get("/api/posts")
-    assert response.status_code == 401
-    body = response.json()
-    assert body["error"]["code"] == "unauthorized"
-    assert body["error"]["message"] == "请先登录"
+def test_blog_read_is_public(anonymous: TestClient) -> None:
+    """博客是唯一公开面：文章、详情与归档/标签/分类都不需要登录。"""
+    assert anonymous.get("/api/posts").status_code == 200
+    assert anonymous.get("/api/posts/hello-world").status_code == 200
+    assert anonymous.get("/api/blog/tags/JVM").status_code == 200
+
+
+def test_blog_write_still_requires_login(anonymous: TestClient) -> None:
+    """放开的是只读：同前缀的写请求仍必须登录。"""
+    assert anonymous.post("/api/blog/tags/JVM").status_code == 401
+
+
+def test_private_data_api_requires_login(anonymous: TestClient) -> None:
+    """题库、搜索等数据接口不能跟着博客一起放开。"""
+    for path in ("/api/study", "/api/search"):
+        response = anonymous.get(path)
+        assert response.status_code == 401
+        body = response.json()
+        assert body["error"]["code"] == "unauthorized"
+        assert body["error"]["message"] == "请先登录"
 
 
 def test_write_api_requires_login(anonymous: TestClient) -> None:
     assert anonymous.post("/api/review/answer").status_code == 401
 
 
-def test_images_require_login(anonymous: TestClient) -> None:
-    assert anonymous.get("/images/a.png").status_code == 401
+def test_blog_images_are_public(anonymous: TestClient) -> None:
+    """文章配图与头像匿名可读，否则公开的博客页会是破图。"""
+    assert anonymous.get("/images/a.png").status_code == 200
+
+
+def test_image_write_still_requires_login(anonymous: TestClient) -> None:
+    """放开的只是只读资源：非 GET/HEAD 的 /images 请求仍被守卫拦下。"""
+    assert anonymous.post("/images/a.png").status_code == 401
 
 
 def test_study_images_require_login(anonymous: TestClient) -> None:
