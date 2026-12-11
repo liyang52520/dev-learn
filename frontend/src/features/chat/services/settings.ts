@@ -9,7 +9,7 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 
 /**
  * 本机设置，存 localStorage：语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态。
- * API Key 只保存在服务端环境变量 CHAT_DEMO_API_KEY 中，浏览器不接触。
+ * API Key 只保存在服务端（环境变量 DEEPSEEK_API_KEY，或后台保存的 data/auth/chat.json），浏览器不接触。
  */
 type Settings = {
   locale: Locale
@@ -95,20 +95,10 @@ export const useSettings = create<Settings>(() => ({
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
 
-export const setLocale = (locale: Locale) => {
-  write(KEYS.locale, locale)
-  useSettings.setState({ locale })
-}
-
 export const setLocation = (value: UserLocation | null) => {
   const location = normalizeLocation(value)
   write(KEYS.location, location ? JSON.stringify(location) : null)
   useSettings.setState({ location })
-}
-
-export const setThemePreference = (themePreference: ThemePreference) => {
-  write(KEYS.themePreference, themePreference)
-  useSettings.setState({ themePreference })
 }
 
 export const setTtsVoice = (ttsVoice: TtsVoice) => {

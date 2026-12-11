@@ -64,8 +64,18 @@ class _Attempt:
 class LoginLimiter:
     """进程内失败计数：单机自用，够挡住暴力尝试，也不需要额外依赖。"""
 
-    def __init__(self) -> None:
+    def __init__(self, max_failures: int | None = None, lock_seconds: int | None = None) -> None:
         self._attempts: dict[str, _Attempt] = {}
+        self._max_failures = max_failures
+        self._lock_seconds = lock_seconds
+
+    @property
+    def max_failures(self) -> int:
+        return self._max_failures if self._max_failures is not None else settings.login_max_failures
+
+    @property
+    def lock_seconds(self) -> int:
+        return self._lock_seconds if self._lock_seconds is not None else settings.login_lock_seconds
 
     def check(self, key: str) -> None:
         attempt = self._attempts.get(key)
@@ -76,9 +86,9 @@ class LoginLimiter:
     def fail(self, key: str) -> None:
         attempt = self._attempts.setdefault(key, _Attempt())
         attempt.failures += 1
-        if attempt.failures >= settings.login_max_failures:
+        if attempt.failures >= self.max_failures:
             attempt.failures = 0
-            attempt.locked_until = time.time() + settings.login_lock_seconds
+            attempt.locked_until = time.time() + self.lock_seconds
 
     def reset(self, key: str) -> None:
         self._attempts.pop(key, None)

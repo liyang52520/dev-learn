@@ -75,7 +75,7 @@ dev-learn/
 │   ├── app/
 │   │   ├── main.py                 # 只做装配
 │   │   ├── serving.py              # 静态资产与 SPA 回退
-│   │   ├── core/                   # config / paths / errors / security / logging / pagination
+│   │   ├── core/                   # config / paths / files（原子写）/ errors / security / logging / pagination
 │   │   ├── rendering/              # markdown / plugins / toc / highlight / answers / images
 │   │   ├── features/
 │   │   │   ├── posts/              # 文章列表、详情、后台 CRUD、frontmatter
@@ -278,6 +278,8 @@ npm run typecheck && npm run lint && npm run test && npm run build
 2. 跨 feature 只能调用对方 `service.py` 的公共函数，不得 import 对方的 repository / router；schema 只可作为输出 DTO 复用（如 blog 复用 `PostMeta`），不得借它绕过 service。
 3. 禁止 `utils.py`、`helpers.py`、`common/`、`misc/`；通用能力放进语义明确的 `core/*` 或 `shared/*`。
 4. 文件读写集中在各 feature 的 `repository.py`（对话还有 `chat/storage.py`、上传有 `media/service.py`）；router 不碰文件系统。
+   原子写统一走 `core/files.py`（临时名以 `.` 开头、`.tmp` 结尾，保证被数据仓 `*.tmp` 忽略）；
+   不要各自拼临时文件名——裸奔的临时文件会被 `git add -A` 永久写进备份。
 
 **规模**
 
@@ -289,8 +291,12 @@ npm run typecheck && npm run lint && npm run test && npm run build
 
 6. 输出模型统一继承 `ApiModel`（camelCase alias），前端 `types/api.d.ts` 由 OpenAPI 生成，禁止手改。
 7. 错误统一抛 `AppError(code, message, status, fields)`，由 `main.py` 的异常处理器转成 `{error:{code,message,fields}}`。
+   对话存储的 `ChatStorageError` 也用同一信封（文案表在 `chat/error_messages.py`）：前端只认 `error.message`，
+   只回 `{"error": "code"}` 会让界面把整段 JSON 当错误文案显示。
 8. 路径拼接一律走 `core.paths.safe_join`：拒绝 `..`、分隔符、隐藏文件与 NUL。
 9. 重数据按 mtime + size 缓存；写/删/移文章后主动清缓存。题库优先读 `index.json` 的预计算检索字段。
+   题库缓存返回的是**共享只读快照**，读路径不做深拷贝（`index.json` 有 7.7 MB，深拷贝约 6 ms）；
+   要改题库必须走 `study/repository.mutate_topic`——复制、修改、写盘成功后才换缓存，写失败时缓存与磁盘都不动。
 10. 代码块/表格在服务端包裹：`<div class="code-block"><span class="code-lang">…</span><button data-code-copy>…</button><pre class="pyg">…</pre></div>`、`<div class="table-wrap">`。前端只做事件委托，不在 hydration 后移动 DOM。
 11. 公式在服务端只输出占位：`<span class="math-inline" data-tex="…">` / `<div class="math-block" data-tex="…">`，由浏览器 KaTeX 渲染。
 12. 图片必须可预留尺寸：笔记截图与答案配图的 `width/height` 从文件头读取注入；缺尺寸会造成 CLS。
@@ -301,7 +307,8 @@ npm run typecheck && npm run lint && npm run test && npm run build
 **前端**
 
 16. 页面组件只做「取数据 + 组合」；组件不直接 `fetch`，只调用所属 feature 的 `api.ts` 或 `services/`（`check_structure.py` 允许 services 目录直接 `fetch`）。
-17. 服务端状态用 TanStack Query；UI 状态留在组件本地；主题与登录态用 Context。对话模块内部用 Zustand 管会话、草稿与流式状态，属于该 feature 的域内状态，不向全站扩散。
+17. 服务端状态用 TanStack Query；UI 状态留在组件本地；主题与登录态用 Context（`ThemeProvider` 挂在 `app/providers.tsx`，
+    不要在组件里各自 `useState`——那样顶栏切主题时编辑器不会跟着变）。对话模块内部用 Zustand 管会话、草稿与流式状态，属于该 feature 的域内状态，不向全站扩散。
 18. 路由级 `React.lazy`；`Suspense` 统一用 `PageSkeleton`，避免切页白屏。
 19. 样式拆在 `shared/styles/*` 与各 feature 目录下的 `*.css` / `*.module.css`，单文件 ≤300 行；暗色只覆盖 CSS 变量。
 20. 大字段不要塞进列表组件的 props；题目侧栏只用 `id/no/title/aliases`，答案与笔记留在页面层。
@@ -368,8 +375,9 @@ npm run typecheck && npm run lint && npm run test && npm run build
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，已按域拆分） |
 | 全页 | `ChatPage.tsx`、`ChatLayout.tsx`、`ChatSurface.tsx`、`app/App.tsx` |
 | 会话地址 | `services/chat/sessionRoute.ts`（`/chat` 与伪装页共用的解析与双向同步）、`app/route.ts`、`features/disguise/sessionRoute.ts` |
-| 悬浮窗 | `ChatOverlay.tsx`、`dock/ChatDock.tsx`、`dock/dockState.ts` |
+| 悬浮窗 | `ChatOverlay.tsx`（按需加载 `ChatDock`）、`dock/ChatDock.tsx`、`dock/dockState.ts` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts`、`context/usePageSelection.ts` |
+| 三入口共用机制 | `services/chat/useChatBoot.ts`（会话状态选择器 + 全局副作用） |
 | 学习会话 | `services/chat/learning.ts`（只在伪装页内存里，最多 10 轮） |
 | 后台设置 | `/admin/chat`（`AdminChatPage.tsx`：API Key、朗读/位置、对话数据） |
 | 后端 | `router_proxy.py`、`router_storage.py`、`router_settings.py`、`storage.py`、`repository.py` |
@@ -395,7 +403,14 @@ npm run typecheck && npm run lint && npm run test && npm run build
    `/chat` 全页（含 390px）与伪装学习页（含评分与 10 轮裁剪）。
 8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，
    按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
-9. 新对话页的问候语由 `i18n/greeting.ts` 提供，`/chat`、伪装学习页与悬浮窗共用同一份：
+9. 三个入口（`/chat` 全页、悬浮窗、伪装学习页）只共用**机制**：会话状态选择器与
+   `bindChatPersistence` / `onUploadNotice` / `closeSearchPanel` / `stopReadAloud` / `closeMobileSider` /
+   ⌘K 这些副作用统一在 `useChatBoot.ts`，三处都调它，不要再各写一份（历史上已经漏过
+   `closeMobileSider` 与 ⌘K）。**外观参数必须留在各自入口里显式写**：伪装页的 `official` 侧栏、
+   `Welcome mark="brand"`、`document.title`、`LOADING_TEXT`（说「会话」不说「对话」）、
+   `renderExtra`/`onAttach`/`onSend` 都不进这一层——它们是伪装页的伪装面，合并进公共组件会让
+   「改 `/chat` 顺手改坏伪装页」变成看不见的事故。JSX 骨架也各自持有，不做 `variant` 参数化复用。
+10. 新对话页的问候语由 `i18n/greeting.ts` 提供，`/chat`、伪装学习页与悬浮窗共用同一份：
    按浏览器本地时间分六个时段（5/9/12/14/18/23 点为界）随机挑一句，重新进入新对话页换一句，
    停留跨过时段边界自动换；文案不进 i18n key 表（界面语言固定 zh-CN），每句控制在 12 个字以内，
    保证 320px 宽仍能与站点标记并排一行。

@@ -3,8 +3,26 @@ import { ACCEPT_FILE_EXTS } from './uploadExts'
 
 /** 允许上传的扩展名，按扩展名白名单过滤，清单见 uploadExts.ts */
 export const ACCEPTED_EXTS = ACCEPT_FILE_EXTS
-/** 选择文件对话框的过滤条件 */
-export const ACCEPT = ACCEPTED_EXTS.map((ext) => `.${ext}`).join(',')
+/**
+ * 选择文件对话框的过滤条件。
+ *
+ * 只给粗粒度分组：937 个扩展名拼成 `accept` 有 5.3 KB，直接塞进 DOM 属性既浪费
+ * 首屏字节也拖慢输入框渲染。`accept` 本来就只是选择器的提示，真正的白名单校验
+ * 由 `isAcceptedExt` 逐个扩展名判断（含服务端复核），所以这里用通配符不会放宽实际限制。
+ */
+export const ACCEPT = [
+  'image/*',
+  'text/*',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.*',
+  'application/vnd.ms-*',
+  'application/zip',
+  'application/json',
+  'application/xml',
+  'application/rtf',
+  'application/epub+zip',
+].join(',')
 
 /** 文件扩展名（小写，不含点）；没有扩展名时为空 */
 export const getFileExt = (name: string) => {

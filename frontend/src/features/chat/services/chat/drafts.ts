@@ -70,9 +70,6 @@ export const removeDraftContext = (sessionId: string | null, contextId: string) 
     contexts: draft.contexts.filter((item) => item.id !== contextId),
   }))
 
-export const clearDraftContexts = (sessionId: string | null) =>
-  updateDraft(sessionId, (draft) => ({ ...draft, contexts: [] }))
-
 /** 引用卡片上的「另起对话」：把引用和未发送的文字搬到新对话草稿。 */
 export const moveDraftToNewChat = (sessionId: string | null) => {
   const draft = getDraft(sessionId)

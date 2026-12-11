@@ -1,5 +1,4 @@
 import { useSettings } from '../services/settings'
-import { en } from './en'
 import { zh } from './zh'
 
 export type TranslationKey = keyof typeof zh
@@ -14,17 +13,22 @@ export type LinkedMessage = TranslationMessage & {
 export const isTranslationKey = (key: unknown): key is TranslationKey =>
   typeof key === 'string' && Object.hasOwn(zh, key)
 
-const createTranslate =
-  (messages: Record<TranslationKey, string>) =>
+/**
+ * 界面语言固定为中文：站点内容只有中文，聊天界面不再提供语言切换，
+ * `initialLocale()` 恒返回 `'zh-CN'`。因此这里只保留一份文案表——
+ * 原先的 `en.ts`（172 条）永远不会被读取，已删除。
+ */
+const translateWith =
   (key: TranslationKey, params?: TranslationParams): string =>
-    messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+    zh[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => {
       const value = params?.[name]
       return typeof value === 'string' || typeof value === 'number' ? String(value) : placeholder
     })
 
 const translators = {
-  'zh-CN': createTranslate(zh),
-  'en-US': createTranslate(en),
+  'zh-CN': translateWith,
+  // `Locale` 类型仍保留 'en-US'（设置结构未变），但落到中文表，不会取到 undefined。
+  'en-US': translateWith,
 }
 
 /** 组件订阅语言变化；普通函数在调用时读取当前语言。 */
