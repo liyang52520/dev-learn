@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.features.review import collection, daytime
+from app.features.review import collection, daytime, sql
 
 HISTORY_TTL = 30
 ACTIVE_DAYS = 400
@@ -26,10 +26,6 @@ _history: dict[str, Any] = {
     "streak": 0,
     "active": set(),
 }
-
-
-def _placeholders(ids: list[int]) -> str:
-    return ",".join("?" * len(ids))
 
 
 def invalidate(*, full: bool = False) -> None:
@@ -67,7 +63,7 @@ def build() -> tuple[list[dict[str, Any]], int, int, int]:
         return _history["days"], _history["reviews"], _history["answers"], _history["streak"]
 
     db = collection.db()
-    marks = _placeholders(ids)
+    marks = sql.placeholders(ids)
     last_id = int(_history["last_id"] or 0) if same_deck else 0
     # 有增量游标时只刷新今天一格，避免每次评分都重扫 183 天热力图。
     rows = _today_rows(_history["days"], ids) if last_id > 0 else _day_rows(ids)
@@ -155,7 +151,7 @@ def _today_rows(rows: list[Any], ids: list[int], days: int = 183) -> list[dict[s
     count = int(
         collection.db().scalar(
             "select count(distinct r.cid) from revlog r join cards c on c.id = r.cid "
-            f"where r.id >= ? and c.did in ({_placeholders(ids)})",
+            f"where r.id >= ? and c.did in ({sql.placeholders(ids)})",
             daytime.day_start_ms(),
             *ids,
         )
@@ -174,7 +170,7 @@ def _day_rows(ids: list[int], days: int = 183) -> list[dict[str, Any]]:
     rows = collection.db().all(
         "select date(r.id / 1000, 'unixepoch', 'localtime', ?) as d, count(distinct r.cid) "
         "from revlog r join cards c on c.id = r.cid "
-        f"where r.id >= ? and c.did in ({_placeholders(ids)}) group by d order by d",
+        f"where r.id >= ? and c.did in ({sql.placeholders(ids)}) group by d order by d",
         daytime.DAY_SHIFT,
         cutoff,
         *ids,

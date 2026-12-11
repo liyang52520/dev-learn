@@ -153,7 +153,14 @@ def delete_post(post_type: PostType, slug: str) -> bool:
     return removed
 
 
-def publish(slug: str) -> tuple[str, str] | None:
+def publish(post_type: PostType, slug: str) -> tuple[str, str] | None:
+    """发布：草稿移到已发布。对已发布的文章是空操作，返回当前位置。
+
+    类型分派放在 service：router 只负责把 None 映射成 404，不再自己判断 type。
+    """
+    if post_type == "posts":
+        # 已经在已发布目录：确认存在后原样返回，避免前端拿到假的成功。
+        return ("posts", slug) if meta_of("posts", slug) is not None else None
     moved = repository.move("drafts", "posts", slug)
     if moved is None:
         return None
@@ -161,7 +168,10 @@ def publish(slug: str) -> tuple[str, str] | None:
     return ("posts", moved)
 
 
-def unpublish(slug: str) -> tuple[str, str] | None:
+def unpublish(post_type: PostType, slug: str) -> tuple[str, str] | None:
+    """撤回：已发布移到草稿。对草稿是空操作，返回当前位置。"""
+    if post_type == "drafts":
+        return ("drafts", slug) if meta_of("drafts", slug) is not None else None
     moved = repository.move("posts", "drafts", slug)
     if moved is None:
         return None

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.core.config import settings
 from app.core.security import check_origin
-from app.features.chat import repository as chat_repo
+from app.features.chat import service as chat_service
 
 router = APIRouter(prefix="/api/chat/proxy", include_in_schema=False)
 
@@ -62,13 +62,8 @@ def is_allowed(path: str) -> bool:
 
 
 def _resolve_api_key() -> str:
-    """解析实际生效的 API Key：环境变量优先，否则读后台保存的文件。"""
-    if settings.deepseek_api_key:
-        return settings.deepseek_api_key
-    value = chat_repo.load().get("api_key", "")
-    if isinstance(value, str):
-        return value.strip()
-    return ""
+    """解析实际生效的 API Key；规则集中在 service，router 不自己读文件。"""
+    return chat_service.resolve_api_key()
 
 
 def _request_headers(request: Request, api_key: str) -> dict[str, str]:

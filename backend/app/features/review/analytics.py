@@ -10,11 +10,7 @@ from typing import Any
 
 from anki.cards import CardId
 
-from app.features.review import collection, daytime, deck_config
-
-
-def _placeholders(ids: list[int]) -> str:
-    return ",".join("?" * len(ids))
+from app.features.review import collection, daytime, deck_config, sql
 
 
 def due_total() -> int:
@@ -26,7 +22,7 @@ def due_total() -> int:
     ids = collection.deck_ids()
     row = collection.db().scalar(
         "select count(*) from cards where queue >= 0 "
-        f"and did in ({_placeholders(ids)}) and ("
+        f"and did in ({sql.placeholders(ids)}) and ("
         "(type in (1, 3) and ((queue = 3 and due <= ?) or (queue <> 3 and due <= ?))) "
         "or (type = 2 and due <= ?))",
         *ids,
@@ -44,7 +40,7 @@ def today_card_counts() -> tuple[int, int, int, int]:
     会在 review 与 relearn 里各出现一次。
     """
     ids = collection.deck_ids()
-    marks = _placeholders(ids)
+    marks = sql.placeholders(ids)
     start = daytime.day_start_ms()
     db = collection.db()
     total_today = int(
@@ -95,7 +91,7 @@ def next_rollover_epoch() -> int:
 def next_due_epoch(today_counts: tuple[int, int, int, int] | None = None) -> int | None:
     """下一张卡真正可以学的时间点（把日限额算进来）。"""
     ids = collection.deck_ids()
-    marks = _placeholders(ids)
+    marks = sql.placeholders(ids)
     today = daytime.today_seq()
     now = int(time.time())
     rollover = next_rollover_epoch()
@@ -156,7 +152,7 @@ def new_remaining() -> int:
     ids = collection.deck_ids()
     value = collection.db().scalar(
         "select count(*) from cards where type = 0 and queue >= 0 "
-        f"and did in ({_placeholders(ids)})",
+        f"and did in ({sql.placeholders(ids)})",
         *ids,
     )
     return int(value or 0)
@@ -170,7 +166,7 @@ def recent_lapses(limit: int = 6) -> list[dict[str, Any]]:
         cutoff = int((time.time() - 90 * 86400) * 1000)
         rows = db.all(
             "select r.cid, max(r.id) as last from revlog r join cards c on c.id = r.cid "
-            f"where r.ease = 1 and r.id >= ? and c.did in ({_placeholders(ids)}) "
+            f"where r.ease = 1 and r.id >= ? and c.did in ({sql.placeholders(ids)}) "
             "group by r.cid order by last desc limit ?",
             cutoff,
             *ids,

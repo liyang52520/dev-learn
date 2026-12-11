@@ -11,15 +11,11 @@ import time
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.features.review import collection, daytime
+from app.features.review import collection, daytime, sql
 from app.features.review.schemas import StudyForecastDay, StudyOverview, StudyTopicProgress
 from app.features.study import service as study_service
 
 _TOPIC_TAG = re.compile(r"topic::([\w-]+)")
-
-
-def _placeholders(ids: list[int]) -> str:
-    return ",".join("?" * len(ids))
 
 
 def _learned_by_topic() -> dict[str, int]:
@@ -27,7 +23,7 @@ def _learned_by_topic() -> dict[str, int]:
     ids = collection.deck_ids()
     rows = collection.db().all(
         "select n.tags, count(*) from notes n join cards c on c.nid = n.id "
-        f"where c.type != 0 and c.did in ({_placeholders(ids)}) group by n.tags",
+        f"where c.type != 0 and c.did in ({sql.placeholders(ids)}) group by n.tags",
         *ids,
     )
     counts: dict[str, int] = {}
@@ -49,7 +45,7 @@ def _activity(ids: list[int]) -> tuple[int, int]:
     rows = collection.db().all(
         "select date(r.id / 1000, 'unixepoch', 'localtime', ?) as d, min(r.id) "
         "from revlog r join cards c on c.id = r.cid "
-        f"where c.did in ({_placeholders(ids)}) group by d",
+        f"where c.did in ({sql.placeholders(ids)}) group by d",
         daytime.DAY_SHIFT,
         *ids,
     )
@@ -72,7 +68,7 @@ def _forecast(ids: list[int], days: int = 14) -> list[dict[str, Any]]:
     rows = collection.db().all(
         "select case when queue = 1 then ? else due end as bucket, count(*) "
         "from cards where queue >= 0 "
-        f"and did in ({_placeholders(ids)}) and ("
+        f"and did in ({sql.placeholders(ids)}) and ("
         "(queue = 1 and due <= ?) or (queue = 3 and due <= ?) "
         "or (type = 2 and queue >= 2 and due <= ?)) group by bucket",
         today,
@@ -96,7 +92,7 @@ def _forecast(ids: list[int], days: int = 14) -> list[dict[str, Any]]:
 def build() -> StudyOverview:
     with collection.LOCK:
         ids = collection.deck_ids()
-        marks = _placeholders(ids)
+        marks = sql.placeholders(ids)
         db = collection.db()
 
         total_time_ms = int(

@@ -65,14 +65,14 @@ def test_save_publish_unpublish_delete(posts: _TempSettings) -> None:
     assert saved.front.tags == ["t"]
     assert "内容" in saved.body
 
-    assert service.publish(slug) == ("posts", slug)
+    assert service.publish("drafts", slug) == ("posts", slug)
     published = service.get_published_detail(slug)
     assert published is not None
     assert "正文" in published.html
     assert published.toc[0].id == "正文"
     assert service.raw_post("drafts", slug) is None
 
-    assert service.unpublish(slug) == ("drafts", slug)
+    assert service.unpublish("posts", slug) == ("drafts", slug)
     assert service.raw_post("drafts", slug) is not None
     assert service.raw_post("posts", slug) is None
 
@@ -86,7 +86,7 @@ def test_publish_never_overwrites_existing_slug(posts: _TempSettings) -> None:
     draft = service.create_post("同名")
     slug = draft.meta.slug
     repository.write("posts", slug, "---\ntitle: 已存在\ndate: 2024-01-01\n---\n\n旧文\n")
-    moved = service.publish(slug)
+    moved = service.publish("drafts", slug)
     assert moved is not None
     assert moved[1] != slug
     assert service.raw_post("posts", slug) is not None

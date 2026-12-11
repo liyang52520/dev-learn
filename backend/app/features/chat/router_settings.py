@@ -7,7 +7,7 @@ from pydantic import Field
 
 from app.core.pagination import ApiModel
 from app.core.security import guard_admin
-from app.features.chat import repository
+from app.features.chat import service
 
 router = APIRouter(prefix="/api/admin/chat", tags=["admin"], dependencies=[Depends(guard_admin)])
 
@@ -29,11 +29,10 @@ class ChatConfigUpdate(ApiModel):
 
 @router.get("/config", response_model=ChatConfig)
 def read_config() -> ChatConfig:
-    record = repository.load()
-    return ChatConfig(has_api_key=bool(record.get("api_key")))
+    return ChatConfig(has_api_key=service.has_api_key())
 
 
 @router.post("/config", response_model=ChatConfig)
 def write_config(payload: ChatConfigUpdate = Body(...)) -> ChatConfig:
-    repository.save(payload.api_key)
-    return ChatConfig(has_api_key=repository.has_api_key())
+    service.save_api_key(payload.api_key)
+    return ChatConfig(has_api_key=service.has_api_key())

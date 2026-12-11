@@ -12,6 +12,7 @@ from app.features.review import (
     deck_config,
     history,
     schedule,
+    sql,
 )
 from app.features.review.schemas import (
     AnswerPayload,
@@ -121,10 +122,6 @@ def card_answer(qid: str) -> CardAnswer:
     )
 
 
-def _marks(ids: list[int]) -> str:
-    return ",".join("?" * len(ids))
-
-
 def stats(client_id: str = "") -> ReviewStats:
     with collection.LOCK:
         days, total_reviews, total_answers, streak = history.build()
@@ -132,7 +129,7 @@ def stats(client_id: str = "") -> ReviewStats:
         undo_token = schedule.undo_token(client_id)
         config = deck_config.get_config()
         ids = collection.deck_ids()
-        marks = _marks(ids)
+        marks = sql.placeholders(ids)
         col = collection.instance()
         db = collection.db()
         total_cards = int(

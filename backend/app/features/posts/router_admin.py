@@ -98,7 +98,7 @@ def save_post(post_type: PostTypePath, slug: str, payload: SavePostRequest) -> d
 
 @router.post("/posts/{post_type}/{slug}/publish", response_model=PublishResponse)
 def publish(post_type: PostTypePath, slug: str) -> PublishResponse:
-    result = service.publish(slug) if post_type == "drafts" else ("posts", slug)
+    result = service.publish(post_type, slug)
     if result is None:
         raise AppError("文章不存在", code="not_found", status=404)
     return PublishResponse(slug=result[1], type=cast(PostType, result[0]))
@@ -106,7 +106,7 @@ def publish(post_type: PostTypePath, slug: str) -> PublishResponse:
 
 @router.post("/posts/{post_type}/{slug}/unpublish", response_model=PublishResponse)
 def unpublish(post_type: PostTypePath, slug: str) -> PublishResponse:
-    result = service.unpublish(slug) if post_type == "posts" else ("drafts", slug)
+    result = service.unpublish(post_type, slug)
     if result is None:
         raise AppError("文章不存在", code="not_found", status=404)
     return PublishResponse(slug=result[1], type=cast(PostType, result[0]))

@@ -11,6 +11,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.features.chat import error_messages
+
 # 单个会话 JSON 的上限；长对话的思考块也会计入。
 SESSION_LIMIT = 64 * 1024 * 1024
 # 单个附件原件的上限；同时要顾及 backend/data 会进入 git 仓库。
@@ -26,6 +28,7 @@ class ChatStorageError(Exception):
         super().__init__(code)
         self.code = code
         self.status = status
+        self.message = error_messages.get(code)
 
 
 def is_valid_id(value: str) -> bool:

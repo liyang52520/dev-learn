@@ -61,11 +61,16 @@ def create_app() -> FastAPI:
 
 
 def _install_chat_errors(app: FastAPI) -> None:
-    """对话存储的错误按 chat-demo 客户端约定的 {error: code} 返回。"""
+    """对话存储的错误：与全站一致，返回 {error: {code, message, fields}}。"""
 
     @app.exception_handler(ChatStorageError)
     def _handle(_: Request, error: ChatStorageError) -> JSONResponse:
-        return JSONResponse({"error": error.code}, status_code=error.status)
+        # 与全站 AppError 用同一个信封：前端统一读 error.message，
+        # 旧格式 {"error": "code"} 会让界面把 JSON 原文当错误文案。
+        return JSONResponse(
+            {"error": {"code": error.code, "message": error.message, "fields": {}}},
+            status_code=error.status,
+        )
 
 
 def _include_routers(app: FastAPI) -> None:
