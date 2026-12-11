@@ -1,14 +1,8 @@
 import { create } from 'zustand'
 import { ApiError } from '@/shared/api/client'
-import { currentClientId } from '@/features/review/client-id'
-import {
-  fetchCardAnswer,
-  fetchQueue,
-  submitAnswer,
-  touchCard,
-  undoAnswer,
-} from '@/features/review/api'
-import type { AnswerResult, ReviewCard } from '@/types/models'
+import { fetchCardAnswer, fetchQueue } from '@/features/review/api'
+import { submitRating, submitUndo, touchCard } from '@/features/review/rate-core'
+import type { ReviewCard } from '@/types/models'
 import { getDraft, setDraftText } from '../chat/services/chat/drafts'
 import {
   appendLearningNotice,
@@ -169,7 +163,7 @@ export const submitLearning = (sessionId: string) => {
       }
       patchLearningReply(sessionId, messageId, { status: 'done', learning })
       // 卡片排队有效期有限，显示答案后先续期；失败交给评分时的重取处理。
-      void touchCard({ cardId: current.cardId }).catch(() => {})
+      void touchCard(current.cardId)
     } catch (error) {
       guardAuth(error)
       patchLearningReply(sessionId, messageId, {
@@ -211,52 +205,36 @@ const patchMeta = (
 export const rateAnswer = async (
   sessionId: string,
   message: AssistantMessage,
-  rating: number,
-  retried = false
+  rating: number
 ) => {
   const meta = message.learning
   if (!meta || meta.cardId === null || meta.rating || meta.ratingPending) {
     return
   }
   patchMeta(sessionId, message, { ratingPending: true, notice: '' })
-  const apply = (result: AnswerResult) => {
-    card = result.next ?? null
+  // 与复习页共用同一个评分核心：409 时先重取同一张卡再评，保住用户点的评分。
+  const outcome = await submitRating(meta.cardId, rating)
+  if (outcome.kind === 'rated') {
+    card = outcome.result.next ?? null
     patchMeta(sessionId, message, {
       rating,
       ratingPending: false,
-      undoToken: result.undoToken || null,
+      undoToken: outcome.result.undoToken || null,
     })
+    return
   }
-  try {
-    const result = await submitAnswer({
-      cardId: meta.cardId,
-      rating,
-      clientId: currentClientId(),
-    })
-    apply(result)
-  } catch (error) {
-    guardAuth(error)
-    if (error instanceof ApiError && error.status === 409 && !retried) {
-      try {
-        const found = await refreshQueue(meta.cardId)
-        if (found) {
-          await rateAnswer(sessionId, message, rating, true)
-          return
-        }
-      } catch (retryError) {
-        guardAuth(retryError)
-      }
-      patchMeta(sessionId, message, {
-        ratingPending: false,
-        notice: '这张卡已过期，请重新点附件抽题。',
-      })
-      return
-    }
+  if (outcome.kind === 'expired') {
     patchMeta(sessionId, message, {
       ratingPending: false,
-      notice: '抱歉，这次评分没有提交成功，请再点一次。',
+      notice: '这张卡已过期，请重新点附件抽题。',
     })
+    return
   }
+  guardAuth(outcome.error)
+  patchMeta(sessionId, message, {
+    ratingPending: false,
+    notice: '抱歉，这次评分没有提交成功，请再点一次。',
+  })
 }
 
 export const undoRating = async (sessionId: string, message: AssistantMessage) => {
@@ -266,15 +244,19 @@ export const undoRating = async (sessionId: string, message: AssistantMessage) =
   }
   patchMeta(sessionId, message, { undoPending: true })
   const cardId = meta.cardId ?? undefined
-  try {
-    await undoAnswer({ token: meta.undoToken, clientId: currentClientId() })
-  } catch (error) {
-    guardAuth(error)
-    const expired = error instanceof ApiError && error.status === 409
+  const outcome = await submitUndo(meta.undoToken)
+  if (outcome.kind === 'failed') {
     patchMeta(sessionId, message, {
       undoPending: false,
-      undoToken: expired ? null : meta.undoToken,
-      notice: expired ? '这次评分已经不能撤销了，原评分保持不变。' : '撤销没有成功，请稍后再试。',
+      notice: '撤销没有成功，请稍后再试。',
+    })
+    return
+  }
+  if (outcome.kind === 'expired') {
+    patchMeta(sessionId, message, {
+      undoPending: false,
+      undoToken: null,
+      notice: '这次评分已经不能撤销了，原评分保持不变。',
     })
     return
   }

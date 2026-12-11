@@ -4,7 +4,7 @@ import { ApiError, errorMessage } from '@/shared/api/client'
 import type { ReviewCard, ReviewCounts, StudyNote } from '@/types/models'
 
 import * as reviewApi from './api'
-import { currentClientId } from './client-id'
+import { submitRating } from './rate-core'
 import { clearSession } from './session-store'
 import type { Phase } from './types'
 import { useCardAction } from './useCardAction'
@@ -130,20 +130,32 @@ export function useReviewSession() {
   const rate = useCallback(
     async (rating: number) => {
       if (!card || busy || revealing) return
+      const cardId = card.cardId
       setBusy(true)
       try {
-        const data = await reviewApi.submitAnswer({
-          cardId: card.cardId,
-          rating,
-          clientId: currentClientId(),
-        })
+        // 409 时由 rate-core 重取同一张卡再评，保住用户刚点的评分；
+        // 只有真的找不回来才放弃，绝不在失败时静默换卡。
+        const outcome = await submitRating(cardId, rating)
         if (!mounted.current) return
-        const counted = !ratedIds.current.has(card.cardId)
+        if (outcome.kind === 'expired') {
+          setToast('这张卡已过期，正在重新取卡')
+          await loadNext(true)
+          return
+        }
+        if (outcome.kind === 'failed') {
+          setErrorStatus(outcome.error instanceof ApiError ? outcome.error.status : 0)
+          setErrorCode(outcome.error instanceof ApiError ? outcome.error.code : '')
+          setError(outcome.message)
+          setPhase('error')
+          return
+        }
+        const data = outcome.result
+        const counted = !ratedIds.current.has(cardId)
         if (counted) {
-          ratedIds.current.add(card.cardId)
+          ratedIds.current.add(cardId)
           setReviewed((value) => value + 1)
         }
-        ratedOrder.current.push({ id: card.cardId, counted })
+        ratedOrder.current.push({ id: cardId, counted })
         setRatedThisTab((value) => value + 1)
         const topic = card.question?.topic
         if (topic) setTopics((previous) => (previous.includes(topic) ? previous : [...previous, topic]))
@@ -162,15 +174,6 @@ export function useReviewSession() {
         void loadStats()
       } catch (err) {
         if (!mounted.current) return
-        if (err instanceof ApiError && err.status === 409) {
-          setToast(
-            err.code === 'stale_card'
-              ? '思考超过 30 分钟，这张卡已重新排队，正在重新取卡'
-              : '这张卡已被其他标签页处理，正在取下一张',
-          )
-          await loadNext(true)
-          return
-        }
         setErrorStatus(err instanceof ApiError ? err.status : 0)
         setErrorCode(err instanceof ApiError ? err.code : '')
         setError(errorMessage(err))

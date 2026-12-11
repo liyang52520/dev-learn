@@ -131,8 +131,10 @@ describe('复习会话', () => {
   })
 
   it('评分遇到过期卡时自动重新取卡', async () => {
+    // 409 → 先重取队列找同一张卡（找不到）→ 才换下一张。
     api.fetchQueue
       .mockResolvedValueOnce(queueOf(makeCard(1)))
+      .mockResolvedValueOnce(queueOf(makeCard(2)))
       .mockResolvedValueOnce(queueOf(makeCard(2)))
     api.submitAnswer.mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡已过期'))
     const { result } = await mountReady()
@@ -142,8 +144,49 @@ describe('复习会话', () => {
     })
 
     await waitFor(() => expect(result.current.card?.cardId).toBe(2))
-    expect(api.fetchQueue).toHaveBeenCalledTimes(2)
     expect(result.current.phase).toBe('question')
+    expect(result.current.reviewed).toBe(0)
+  })
+
+  it('评分遇到 409 但卡片仍可找回时，评分不丢且本轮计数增加', async () => {
+    // 核心回归：旧实现在 409 时直接换卡，用户点的评分被静默丢弃。
+    api.fetchQueue
+      .mockResolvedValueOnce(queueOf(makeCard(1)))
+      .mockResolvedValueOnce(queueOf(makeCard(1), makeCard(2)))
+    api.submitAnswer
+      .mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡已过期'))
+      .mockResolvedValueOnce(answerResult(makeCard(2)))
+    const { result } = await mountReady()
+
+    await act(async () => {
+      await result.current.rate(3)
+    })
+
+    await waitFor(() => expect(result.current.card?.cardId).toBe(2))
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
+    expect(api.submitAnswer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cardId: 1, rating: 3 }),
+    )
+    expect(result.current.reviewed).toBe(1)
+    expect(result.current.phase).toBe('question')
+  })
+
+  it('评分 409 且卡片找不回时才换卡，并提示已过期', async () => {
+    api.fetchQueue
+      .mockResolvedValueOnce(queueOf(makeCard(1)))
+      .mockResolvedValueOnce(queueOf(makeCard(2)))
+      .mockResolvedValueOnce(queueOf(makeCard(2)))
+    api.submitAnswer.mockRejectedValueOnce(new ApiError(409, 'card_not_pending', '不在待评分表'))
+    const { result } = await mountReady()
+
+    await act(async () => {
+      await result.current.rate(3)
+    })
+
+    await waitFor(() => expect(result.current.card?.cardId).toBe(2))
+    expect(api.submitAnswer).toHaveBeenCalledTimes(1)
+    expect(result.current.reviewed).toBe(0)
+    expect(result.current.toast).toContain('过期')
   })
 
   it('评分失败进入错误态并保留服务端提示', async () => {
