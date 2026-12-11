@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom'
 
-import { AdminTopbar } from '../AdminTopbar'
 import { ApiError } from '@/shared/api/client'
 import { HtmlContent } from '@/shared/components/HtmlContent'
 import { useDocumentTitle, useTheme } from '@/shared/hooks'
@@ -18,11 +17,8 @@ export default function AdminEditorPage() {
   useDocumentTitle(missing ? '文章不存在' : front.title ? `编辑：${front.title}` : '编辑文章')
 
   const shell = (text: string) => (
-    <div className="admin-root">
-      <AdminTopbar />
-      <div className="admin-page">
-        <div className="admin-table-empty">{text}</div>
-      </div>
+    <div className="admin-page">
+      <div className="admin-table-empty">{text}</div>
     </div>
   )
 
@@ -31,7 +27,6 @@ export default function AdminEditorPage() {
 
   return (
     <div className="admin-editor-page">
-      <AdminTopbar />
       <EditorTopbar
         type={type}
         slug={slug}

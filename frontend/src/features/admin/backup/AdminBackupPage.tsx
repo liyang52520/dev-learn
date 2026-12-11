@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { errorMessage } from '@/shared/api/client'
 import type { BackupRef, BackupResult } from '@/types/models'
 
-import { AdminTopbar } from '../AdminTopbar'
 import { AdminToast, type AdminNotice } from '../AdminToast'
 import {
   abortBackup,
@@ -70,7 +69,6 @@ export default function AdminBackupPage() {
 
   return (
     <>
-      <AdminTopbar />
       <main className="admin-page">
         <div className="admin-page-head">
           <div>

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { AdminTopbar } from '../AdminTopbar'
 import { AdminToast, type AdminNotice } from '../AdminToast'
 import { createPost, listAdminPosts } from '../api'
 import { errorMessage } from '@/shared/api/client'
@@ -69,8 +68,7 @@ export default function AdminListPage() {
   }
 
   return (
-    <div className="admin-root">
-      <AdminTopbar />
+    <>
       <div className="admin-page">
         <div className="admin-page-head">
           <div>
@@ -144,6 +142,6 @@ export default function AdminListPage() {
       )}
 
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
-    </div>
+    </>
   )
 }

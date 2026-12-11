@@ -1,0 +1,5 @@
+/* 后台样式入口：把 admin 与 responsive-admin 归到一处，由 shared/styles/index.css 引入。
+   注意 AdminLayout 是路由表的静态引用，它的样式最终仍会进主 CSS 包，
+   因此这里不做「按需加载」的承诺，只是让引入关系一眼可见。 */
+@import "./styles.css";
+@import "../../shared/styles/responsive-admin.css";

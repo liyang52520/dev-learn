@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 
-import { AdminTopbar } from '../AdminTopbar'
 import { fetchRawPost, previewMarkdown } from '../api'
 import { ArticleView } from '@/features/posts/components/ArticleView'
 import { ApiError } from '@/shared/api/client'
@@ -25,29 +24,22 @@ export default function AdminPreviewPage() {
 
   if (missing) {
     return (
-      <div className="admin-root">
-        <AdminTopbar />
-        <div className="admin-page">
-          <p className="admin-table-empty">文章不存在。</p>
-        </div>
+      <div className="admin-page">
+        <p className="admin-table-empty">文章不存在。</p>
       </div>
     )
   }
   if (!raw.data || !rendered.data) {
     return (
-      <div className="admin-root">
-        <AdminTopbar />
-        <div className="admin-page">
-          <p className="admin-table-empty">正在生成预览…</p>
-        </div>
+      <div className="admin-page">
+        <p className="admin-table-empty">正在生成预览…</p>
       </div>
     )
   }
 
   const post = raw.data.post
   return (
-    <div className="admin-root">
-      <AdminTopbar />
+    <>
       <div className="preview-banner">
         <span>整页预览</span>
         <em>
@@ -68,6 +60,6 @@ export default function AdminPreviewPage() {
           }}
         />
       </div>
-    </div>
+    </>
   )
 }

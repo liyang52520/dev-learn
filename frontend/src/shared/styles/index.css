@@ -9,5 +9,5 @@
 @import "../../features/study/styles.css";
 @import "../../features/search/styles.css";
 @import "../../features/review/styles.css";
-@import "../../features/admin/styles.css";
+@import "../../features/admin/admin-styles.css";
 @import "./responsive.css";

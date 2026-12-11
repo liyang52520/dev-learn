@@ -6,6 +6,7 @@ import { Providers } from './providers'
 import { ScrollToTop } from './ScrollToTop'
 import { SiteLayout } from './layout/SiteLayout'
 import { AdminGuard } from '@/features/admin/auth/AdminGuard'
+import { AdminLayout } from '@/features/admin/AdminLayout'
 import { PageSkeleton } from '@/shared/components/PageSkeleton'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -81,54 +82,15 @@ export function App() {
               }
             />
             <Route path="admin/login" element={<AdminLoginPage />} />
-            <Route
-              path="admin"
-              element={
-                <AdminGuard>
-                  <AdminListPage />
-                </AdminGuard>
-              }
-            />
-            <Route
-              path="admin/study"
-              element={
-                <AdminGuard>
-                  <AdminStudyPage />
-                </AdminGuard>
-              }
-            />
-            <Route
-              path="admin/chat"
-              element={
-                <AdminGuard>
-                  <AdminChatPage />
-                </AdminGuard>
-              }
-            />
-            <Route
-              path="admin/backup"
-              element={
-                <AdminGuard>
-                  <AdminBackupPage />
-                </AdminGuard>
-              }
-            />
-            <Route
-              path="admin/edit/:type/:slug"
-              element={
-                <AdminGuard>
-                  <AdminEditorPage />
-                </AdminGuard>
-              }
-            />
-            <Route
-              path="admin/preview/:type/:slug"
-              element={
-                <AdminGuard>
-                  <AdminPreviewPage />
-                </AdminGuard>
-              }
-            />
+            {/* 后台统一走布局路由：登录守卫与顶栏只在这里出现一次 */}
+            <Route path="admin" element={<AdminLayout />}>
+              <Route index element={<AdminListPage />} />
+              <Route path="study" element={<AdminStudyPage />} />
+              <Route path="chat" element={<AdminChatPage />} />
+              <Route path="backup" element={<AdminBackupPage />} />
+              <Route path="edit/:type/:slug" element={<AdminEditorPage />} />
+              <Route path="preview/:type/:slug" element={<AdminPreviewPage />} />
+            </Route>
           </Routes>
         </Suspense>
       </BrowserRouter>

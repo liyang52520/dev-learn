@@ -1,6 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { AdminTopbar } from '../AdminTopbar'
 import { StudyBankTab } from './StudyBankTab'
 import { StudySettings } from './StudySettings'
 import { StudyStatsTab } from './StudyStatsTab'
@@ -15,7 +14,6 @@ export default function AdminStudyPage() {
 
   return (
     <>
-      <AdminTopbar />
       <main className="admin-page study-admin-page">
         <div className="admin-page-head">
           <div>

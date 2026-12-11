@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
 
-import { AdminTopbar } from './AdminTopbar'
 import { ChatApiKeyForm } from './ChatApiKeyForm'
 import { ChatDataForm } from './ChatDataForm'
 import { ChatPreferenceForm } from './ChatPreferenceForm'
@@ -22,7 +21,6 @@ export default function AdminChatPage() {
 
   return (
     <>
-      <AdminTopbar />
       <main className="admin-page chat-admin-page">
         <div className="admin-page-head">
           <div>
