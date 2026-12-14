@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
           ? raw
           : '/'
       // 伪装学习页不属于 React 路由，必须整页跳转，否则会落到 404
-      if (target.includes('/disguise')) {
+      if (target.includes('/deepseek')) {
         window.location.assign(target)
         return
       }

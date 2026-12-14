@@ -9,13 +9,13 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      // disguise/ 是独立入口；开发服务器不会给目录补 index.html，会话地址也要回退到它。
-      name: 'disguise-index',
+      // deepseek/ 是独立入口；开发服务器不会给目录补 index.html，会话地址也要回退到它。
+      name: 'deepseek-index',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
           const url = req.url?.split('?')[0]
-          if (url?.startsWith('/disguise') && !url.includes('.')) {
-            req.url = '/disguise/index.html'
+          if (url?.startsWith('/deepseek') && !url.includes('.')) {
+            req.url = '/deepseek/index.html'
           }
           next()
         })
@@ -46,10 +46,10 @@ export default defineConfig({
     sourcemap: false,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      // 伪装学习页是独立入口，放在 disguise/ 下参与构建，才能复用聊天模块的协议层。
+      // 伪装学习页是独立入口，放在 deepseek/ 下参与构建，才能复用聊天模块的协议层。
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        disguise: fileURLToPath(new URL('./disguise/index.html', import.meta.url)),
+        deepseek: fileURLToPath(new URL('./deepseek/index.html', import.meta.url)),
       },
     },
   },

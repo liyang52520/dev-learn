@@ -37,7 +37,7 @@
                   ├─ /api/*      JSON 接口
                   ├─ /api/chat/* DeepSeek 代理、会话文件与设置
                   ├─ /assets/*   frontend/dist 构建产物
-                  ├─ /disguise   伪装学习页（独立 Vite 入口，复用聊天组件）
+                  ├─ /deepseek   伪装学习页（独立 Vite 入口，复用聊天组件）
                   ├─ /images、/study  原始静态资产
                   └─ 其他路径    返回 index.html（SPA 回退）
 
@@ -101,10 +101,10 @@ dev-learn/
 │   │   └── check_structure.py      # 结构规则检查
 ├── frontend/
 │   ├── public/                     # 站点图标、manifest.webmanifest、头像（images/）等固定资源
-│   ├── disguise/                   # 伪装学习页的独立 Vite 入口（页面代码在 src/features/disguise/）
+│   ├── deepseek/                   # 伪装学习页的独立 Vite 入口（页面代码在 src/features/deepseek/）
 │   ├── src/
 │   │   ├── app/                    # App.tsx 路由表、providers、layout、404
-│   │   ├── features/               # posts / blog / study / search / review / admin / chat / disguise
+│   │   ├── features/               # posts / blog / study / search / review / admin / chat / deepseek
 │   │   ├── shared/                 # api/client、通用组件、hooks、styles
 │   │   └── types/                  # api.d.ts（OpenAPI 生成）、models.ts（别名）
 │   ├── vite.config.ts
@@ -136,10 +136,10 @@ dev-learn/
 主题切换与设置菜单（进入内容后台、退出登录）；后台顶栏提供文章、学习、AI、备份四个入口，
 右侧菜单返回站点或退出登录。
 
-`/disguise/` 是伪装学习页：`frontend/disguise/` 只是独立 Vite 入口（最小 `index.html` + `src/main.tsx`），
-页面本身由 `frontend/src/features/disguise/` 渲染，**直接复用 `/chat` 的 React 组件与样式**
+`/deepseek/` 是伪装学习页：`frontend/deepseek/` 只是独立 Vite 入口（最小 `index.html` + `src/main.tsx`），
+页面本身由 `frontend/src/features/deepseek/` 渲染，**直接复用 `/chat` 的 React 组件与样式**
 （`Sider`、`SessionView`、`MessageList`、`ChatInput`、`AssistantMessage`、`SearchPanel`、`Markdown`），
-构建产物落在 `dist/disguise`，由 `serving.py` 挂载并把 `/disguise/**` 回退到它自己的 `index.html`，
+构建产物落在 `dist/deepseek`，由 `serving.py` 挂载并把 `/deepseek/**` 回退到它自己的 `index.html`，
 因此刷新会话地址仍停留在该页。
 左侧只有两类会话，但外观完全一致：学习会话伪装成一条普通对话混在真实会话列表里（`Session.kind = 'learning'`，
 标题固定为 `windows怎么安装opencode tui`，初始带两轮关于安装 opencode 的假问答，不显示重命名/删除菜单），
@@ -147,9 +147,9 @@ dev-learn/
 它与真实会话一起按 `updatedAt` 排序，进入页面时刷新时间为最新所以排在最前，新建真实对话或继续真实对话后
 自然下沉，在学习会话里发送/答题又会回到顶部。**进入页面先停在新建对话页（官方欢迎页 + 空输入框），
 不自动打开学习会话；用户手动点侧栏里这条会话才进入答题。** 其余会话是与 `/chat` 共用同一套存储和接口的真实会话。
-会话地址与官方站点同形：`/disguise/chat` 是新建对话，`/disguise/chat/<会话 id>` 打开某段对话（点侧栏、
+会话地址与官方站点同形：`/deepseek/chat` 是新建对话，`/deepseek/chat/<会话 id>` 打开某段对话（点侧栏、
 首次发送创建会话都会改写地址，刷新、粘贴地址、前进/后退都按地址恢复；地址里的会话已不存在时退回新建对话页，
-`/disguise/` 也补成 `/disguise/chat`）。学习会话的 id 是 UUID 形态的常量（`LEARNING_SESSION_ID`），
+`/deepseek/` 也补成 `/deepseek/chat`）。学习会话的 id 是 UUID 形态的常量（`LEARNING_SESSION_ID`），
 地址栏里看不出它是伪造的。`/chat` 用同一套规则（`/chat` 与 `/chat/<id>`），由 react-router 承担改写；
 两条线共用 `services/chat/sessionRoute.ts` 里的解析与同步逻辑。
 侧栏在伪装页使用官方布局：DeepSeek 字标 + 搜索/收起按钮同一行，下方整行「开启新对话」，分组标题右侧带筛选图标。
@@ -165,8 +165,8 @@ dev-learn/
 重新生成、复制与消息版本切换，标题由上游模型生成；思考过程、联网搜索与网页引用按官方样式展示，
 它们与 `/chat` 双向可见，学习对话本身不会出现在 `/chat`。侧栏搜索按钮或 `⌘K` 打开会话搜索弹窗。
 接口返回 401（未登录或登录态过期）时会整页跳到 `/admin/login?redirect=<当前伪装页地址>`，
-登录成功后直接回到伪装学习页。站点不提供伪装学习页入口，需直接访问 `/disguise/`
-（生产子路径部署时为 `/dev-learn/disguise/`）；该静态路径不受后端登录守卫拦截，但接口仍需要登录态。
+登录成功后直接回到伪装学习页。站点不提供伪装学习页入口，需直接访问 `/deepseek/`
+（生产子路径部署时为 `/dev-learn/deepseek/`）；该静态路径不受后端登录守卫拦截，但接口仍需要登录态。
 
 后端接口：
 
@@ -395,7 +395,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
 | --- | --- |
 | 前端 | `frontend/src/features/chat/`（移植自 chat-demo，已按域拆分） |
 | 全页 | `ChatPage.tsx`、`ChatLayout.tsx`、`ChatSurface.tsx`、`app/App.tsx` |
-| 会话地址 | `services/chat/sessionRoute.ts`（`/chat` 与伪装页共用的解析与双向同步）、`app/route.ts`、`features/disguise/sessionRoute.ts` |
+| 会话地址 | `services/chat/sessionRoute.ts`（`/chat` 与伪装页共用的解析与双向同步）、`app/route.ts`、`features/deepseek/sessionRoute.ts` |
 | 悬浮窗 | `ChatOverlay.tsx`（按需加载 `ChatDock`）、`dock/ChatDock.tsx`、`dock/dockState.ts` |
 | 划词与图片入口 | `context/ChatContextBridge.tsx`、`context/contextActions.ts`、`context/usePageSelection.ts` |
 | 三入口共用机制 | `services/chat/useChatBoot.ts`（会话状态选择器 + 全局副作用） |
@@ -433,7 +433,7 @@ npm run typecheck && npm run lint && npm run test && npm run build
    「改 `/chat` 顺手改坏伪装页」变成看不见的事故。JSX 骨架也各自持有，不做 `variant` 参数化复用。
    **`useChatBoot()` 只读 store，不发起任何请求**：会话列表的首次读取
    `useEffect(() => void initChat(), [])` 必须由每个入口自己调（`app/App.tsx`、`dock/ChatDock.tsx`、
-   `features/disguise/LearningPage.tsx` 三处）。漏掉这一行，`ready` 永远是 `false`，该入口会永久停在
+   `features/deepseek/LearningPage.tsx` 三处）。漏掉这一行，`ready` 永远是 `false`，该入口会永久停在
    加载态——`/chat` 就因此坏过一次（重构收口时被顺手删掉，伪装页留着才正常）。
    `app/App.test.tsx` 守着这一条。
 10. 新对话页的问候语由 `i18n/greeting.ts` 提供，`/chat`、伪装学习页与悬浮窗共用同一份：
@@ -542,7 +542,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 登录边界（`core/security.py`、`AdminGuard`） | 退出登录后无痕窗口开 `/`、文章页与 `/study`：前台可读、学习区跳登录；`curl` 确认 `/api/posts`、`/api/blog/*`、`/images/**` 为 200，`/api/study`、`/api/search`、`/api/review/*`、`/api/chat/*`、`/api/admin/*` 为 401 |
 | 复习页 / 学习设置 | 实跑「入口 → 显示答案 → 评分 → 撤销 → 结束本轮 → 结算」；关掉服务看降级提示 |
 | 伪装学习页 / 学习会话 | 实跑「抽题 → 答案逐字输出 → 评分 → 撤销」；检查只保留最近 10 轮、笔记面板与侧栏会话搜索 |
-| 会话地址（`/chat`、`/disguise/chat`） | 点会话看地址变成 `…/<id>`、点「开启新对话」回到基路径；刷新、粘贴地址、前进/后退都恢复对应会话；删掉当前会话或访问不存在的 id 时退回新建对话页 |
+| 会话地址（`/chat`、`/deepseek/chat`） | 点会话看地址变成 `…/<id>`、点「开启新对话」回到基路径；刷新、粘贴地址、前进/后退都恢复对应会话；删掉当前会话或访问不存在的 id 时退回新建对话页 |
 | AI 对话 / 悬浮窗 / 划词 | 实跑「选中文字 → 问 AI → 发送」；换页后草稿不串页；`/chat` 与 390px 各看一眼 |
 | 数据备份 / 多机同步 | 用 tmp 裸仓模拟两台机器：推送、合并、冲突选择、覆盖、安全引用；再打开 `/admin/backup` 走一遍 |
 | 搜索 | 站点顶栏页面按 `/` 或 `⌘K`（`/chat` 的 `⌘K` 是会话搜索），中英文关键词各搜一次 |
@@ -560,7 +560,7 @@ grep -o '/dev-learn/assets/[^"]*\.js' frontend/dist/index.html | head -1
 | 多机同步 / 推送 / 合并 / 覆盖 | 1.10、`backend/data/README.md` |
 | 新增页面 / 组件 / 接口、改主题与响应式 | 1.3、1.8、2.2 |
 | 改 AI 对话 / 悬浮窗 / 划词 | 1.11、`frontend/src/features/chat/` |
-| 改伪装学习页 / 学习会话 | 1.4、1.11、`frontend/src/features/disguise/` |
+| 改伪装学习页 / 学习会话 | 1.4、1.11、`frontend/src/features/deepseek/` |
 | 部署到服务器 / 回滚线上版本 | 1.12 |
 | 加题 / 改题 / 传截图 / 排查题库页面报错 | 1.7、`/admin/study?tab=bank` |
 

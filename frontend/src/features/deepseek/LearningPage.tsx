@@ -13,7 +13,7 @@ import { ensureLearningSession, initChat } from '../chat/services/chat/store'
 import { useChatBoot, useChatGlobalEffects } from '../chat/services/chat/useChatBoot'
 import type { AssistantMessage } from '../chat/services/chat/types'
 import { LearningExtras } from './LearningExtras'
-import { useDisguiseSessionRoute } from './sessionRoute'
+import { useDeepseekSessionRoute } from './sessionRoute'
 import { attachCard, learningQuestionScope, submitLearning, useLearningUi } from './learning'
 import { SeedActionBar } from './SeedActionBar'
 import { createLearningSeed } from './seed'
@@ -53,7 +53,7 @@ export default function LearningPage() {
       ensureLearningSession(createLearningSeed)
     }
   }, [ready])
-  useDisguiseSessionRoute()
+  useDeepseekSessionRoute()
   useChatGlobalEffects(activeId, isMobile, { onSearchShortcut: openSearch })
 
   const learning = session?.kind === 'learning'

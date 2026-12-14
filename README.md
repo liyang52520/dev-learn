@@ -192,7 +192,7 @@ dev-learn/
 │   └── scripts/           # dev.py、check_structure.py
 ├── frontend/
 │   ├── src/app/           # 路由表、Providers、布局
-│   ├── src/features/      # posts / blog / study / review / admin / chat / disguise
+│   ├── src/features/      # posts / blog / study / review / admin / chat / deepseek
 │   ├── src/shared/        # API 客户端、通用组件、hooks、样式
 │   └── src/types/         # OpenAPI 生成的类型
 └── AGENTS.md              # 结构、约定与协作流程

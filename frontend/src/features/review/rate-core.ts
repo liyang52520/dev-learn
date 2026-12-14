@@ -1,5 +1,5 @@
 /**
- * 评分与撤销的唯一实现：复习页（`useReviewSession`）与伪装学习页（`disguise/learning.ts`）
+ * 评分与撤销的唯一实现：复习页（`useReviewSession`）与伪装学习页（`deepseek/learning.ts`）
  * 共用这一份，两条链路的行为必须完全一致。
  *
  * 后端 409 有两种来源，处理方式不同：
