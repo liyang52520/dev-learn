@@ -3,7 +3,7 @@ import { useTranslate } from '../../i18n/index'
 import { groupSessions } from '../../services/chat/sessionGroups'
 import type { SessionSummary } from '../../services/chat/types'
 
-/** 会话按「今天/昨天/最近 7 天/更早」分组；跨天或窗口重新聚焦时刷新。 */
+/** 会话按「今天/昨天/7 天内/30 天内/更早」分组；跨天或窗口重新聚焦时刷新。 */
 export const useSessionGroups = (sessions: SessionSummary[]) => {
   const t = useTranslate()
   const [now, setNow] = useState(Date.now)

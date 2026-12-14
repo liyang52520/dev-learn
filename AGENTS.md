@@ -424,6 +424,8 @@ npm run typecheck && npm run lint && npm run test && npm run build
    `/chat` 全页（含 390px）与伪装学习页（含评分与 10 轮裁剪）。
 8. 全页对话左侧「开启新对话」旁有会话搜索：`⌘K` / `Ctrl+K`（聊天页顶栏不再占用该组合键）打开弹窗，
    按标题与消息正文检索，结果按更新时间倒序；点结果打开会话，命中正文时滚动到对应消息。
+   侧栏会话按官方的时间分组显示：今天 / 昨天 / 7 天内 / 30 天内 / 更早（`services/chat/sessionGroups.ts`，
+   按本地日历天算差，只渲染有会话的组；分组变化只改这一处，`/chat` 与伪装页同时生效）。
 9. 三个入口（`/chat` 全页、悬浮窗、伪装学习页）只共用**机制**：会话状态选择器与
    `bindChatPersistence` / `onUploadNotice` / `closeSearchPanel` / `stopReadAloud` / `closeMobileSider` /
    ⌘K 这些副作用统一在 `useChatBoot.ts`，三处都调它，不要再各写一份（历史上已经漏过

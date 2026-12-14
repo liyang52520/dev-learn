@@ -1,32 +1,41 @@
 import { translate } from '../../i18n/index'
-import { monthKey } from '../../lib/format'
+import type { TranslationKey } from '../../i18n/index'
 import type { SessionSummary } from './types'
 
 const DAY = 86_400_000
 
 const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0)
 
-/** 分组：今天 / 昨天 / 7 天内 / 30 天内 / 按月 */
+/** 按本地日历天算差；用整点相减再四舍五入，跨夏令时也不会错一天 */
+const dayDiff = (time: number, now: number) =>
+  Math.round((startOfDay(now) - startOfDay(time)) / DAY)
+
+/** 官方侧栏的分组：今天 / 昨天 / 7 天内 / 30 天内 / 更早，只显示有会话的组 */
+const labelKey = (diff: number): TranslationKey => {
+  if (diff <= 0) {
+    return 'sessionHistoryTimelineLabelToday'
+  }
+  if (diff === 1) {
+    return 'sessionHistoryTimelineLabelYesterday'
+  }
+  if (diff <= 7) {
+    return 'sessionHistoryTimelineLabel7days'
+  }
+  if (diff <= 30) {
+    return 'sessionHistoryTimelineLabel30days'
+  }
+  return 'sessionHistoryTimelineLabelEarlier'
+}
+
 export const groupSessions = (sessions: SessionSummary[], now: number, t = translate) => {
   const groups: { key: string; label: string; sessions: SessionSummary[] }[] = []
   for (const session of sessions) {
-    const diff = Math.floor((now - startOfDay(session.updatedAt)) / DAY)
-    const key =
-      diff <= 0
-        ? 'sessionHistoryTimelineLabelToday'
-        : diff <= 1
-          ? 'sessionHistoryTimelineLabelYesterday'
-          : diff < 7
-            ? 'sessionHistoryTimelineLabel7days'
-            : diff < 30
-              ? 'sessionHistoryTimelineLabel30days'
-              : null
-    const groupKey = key ?? monthKey(session.updatedAt) ?? ''
+    const key = labelKey(dayDiff(session.updatedAt, now))
     const last = groups.at(-1)
-    if (last?.key === groupKey) {
+    if (last?.key === key) {
       last.sessions.push(session)
     } else {
-      groups.push({ key: groupKey, label: key ? t(key) : groupKey, sessions: [session] })
+      groups.push({ key, label: t(key), sessions: [session] })
     }
   }
   return groups

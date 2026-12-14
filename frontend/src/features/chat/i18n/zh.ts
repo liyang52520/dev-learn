@@ -22,6 +22,7 @@ export const zh = {
   sessionHistoryTimelineLabelYesterday: '昨天',
   sessionHistoryTimelineLabel7days: '7 天内',
   sessionHistoryTimelineLabel30days: '30 天内',
+  sessionHistoryTimelineLabelEarlier: '更早',
   copy: '复制',
   copied: '已复制',
   copyFailed: '复制失败，请长按或选中文本后复制',
