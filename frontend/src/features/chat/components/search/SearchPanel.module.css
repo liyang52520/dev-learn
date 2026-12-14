@@ -75,6 +75,30 @@
   scrollbar-color: var(--scroll-color) transparent;
 }
 
+/* 与左侧会话列表同一套逻辑（见 Sider.module.css）：桌面端平时不显示滚动条，
+   鼠标移进面板才出现，移开后延迟 0.8s 再淡出；触屏没有悬浮态，常显才看得出
+   还能往下滚。轨道本来就是透明的，只淡入淡出滑块，宽度始终占位，进出不顶动内容。
+   不用 :focus-within：点开一条结果后标题按钮一直持有焦点，滚动条就再也不消失了。 */
+@media (hover: hover) {
+  .panel .content {
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 0.2s var(--ds-ease-in-out) 0.8s;
+  }
+
+  .panel:hover .content {
+    scrollbar-color: var(--scroll-color) transparent;
+    /* 移入立即出现，不等延迟 */
+    transition-delay: 0s;
+  }
+}
+
+/* 关掉淡入淡出与延迟；选择器与上面那条同权重，否则压不过它 */
+@media (prefers-reduced-motion: reduce) {
+  .panel .content {
+    transition: none;
+  }
+}
+
 .item {
   margin-bottom: 6px;
   padding: 12px;
