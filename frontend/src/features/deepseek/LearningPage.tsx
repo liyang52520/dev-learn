@@ -63,7 +63,15 @@ export default function LearningPage() {
       if (message.learning && sessionId) {
         return <LearningExtras sessionId={sessionId} message={message} />
       }
-      return message.seed ? <SeedActionBar /> : null
+      if (!message.seed) {
+        return null
+      }
+      // 假历史回答的「复制」要给出和真实回答一样的结果：把正文块拼回去，去掉引用角标占位
+      const text = message.blocks
+        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+        .join('')
+        .trim()
+      return <SeedActionBar text={text} />
     },
     [sessionId]
   )

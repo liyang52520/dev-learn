@@ -60,9 +60,11 @@ export const AssistantMessage = memo(function AssistantMessage({
   const copyText = responseText || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
+  // 学习会话里的回答没有思考与联网过程，只有伪装页预置的假历史回答带着它们，按普通回答展示。
+  const showProcess = !learning || Boolean(message.seed)
   return (
     <div className={styles.message} data-message-id={message.id}>
-      {refused || learning ? null : (
+      {refused || !showProcess ? null : (
         <ReplyArea
           message={message}
           view={view}
@@ -116,8 +118,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
-      {extra}
-      {!learning && !streaming && !refused && view.searchResults.length > 0 ? (
+      {showProcess && !streaming && !refused && view.searchResults.length > 0 ? (
         <div
           className={clsx(styles.summary, panelEntry === summaryEntry && styles.summaryActive)}
           onClick={() => toggleSearchPanel(summaryEntry, view.searchResults)}
@@ -131,6 +132,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
+      {extra}
       {streaming || learning ? null : (
         <div className={styles.bottom}>
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
