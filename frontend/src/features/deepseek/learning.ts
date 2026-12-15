@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { ApiError } from '@/shared/api/client'
-import { fetchCardAnswer, fetchQueue } from '@/features/review/api'
+import { fetchCardAnswer } from '@/features/review/api'
 import { submitRating, submitUndo, touchCard } from '@/features/review/rate-core'
 import type { ReviewCard } from '@/types/models'
 import { getDraft, setDraftText } from '../chat/services/chat/drafts'
@@ -11,13 +11,19 @@ import {
   useChatStore,
 } from '../chat/services/chat/store'
 import type { AssistantMessage, LearningMeta } from '../chat/services/chat/types'
+import {
+  cardInPlay,
+  currentCard,
+  dropCard,
+  ensureQueue,
+  holdCard,
+  queueReady,
+  refreshQueue,
+  releaseCard,
+  setNextCard,
+} from './cardQueue'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '')
-
-/** 学习会话的当前题卡；只在伪装学习页的内存里流转，不写对话存储。 */
-let card: ReviewCard | null = null
-let ready = false
-let queueTask: Promise<void> | null = null
 
 /** typing：答案逐字输出期间禁用发送；filled：只有抽过题才允许提交。 */
 export const useLearningUi = create<{ typing: boolean; filled: boolean }>(() => ({
@@ -43,7 +49,7 @@ const titleOf = (value: ReviewCard) => value.question?.title || value.qid
  * 回答用它自己的 qid 判断；选中的是提问则看紧随其后的学习回答。
  */
 export const learningQuestionScope = (messageId: string): string | undefined => {
-  const qid = card?.qid
+  const qid = currentCard()?.qid
   if (!qid) {
     return undefined
   }
@@ -64,45 +70,31 @@ export const learningQuestionScope = (messageId: string): string | undefined => 
   return messageQid === qid ? qid : undefined
 }
 
-const loadQueue = (limit = 5) => {
-  queueTask = fetchQueue(limit)
-    .then((data) => {
-      ready = true
-      card = data.cards[0] ?? null
-    })
-    .catch((error: unknown) => {
-      ready = false
-      guardAuth(error)
-    })
-    .finally(() => {
-      queueTask = null
-    })
-  return queueTask
-}
-
-/** 刷新队列并尽量保住指定的卡片：撤销或排队过期后仍能评同一题。 */
-const refreshQueue = async (cardId?: number) => {
-  const data = await fetchQueue(cardId ? 20 : 5)
-  ready = true
-  card = data.cards[0] ?? null
-  return cardId ? (data.cards.find((item) => item.cardId === cardId) ?? null) : card
-}
-
 /** 附件按钮：抽一张到期卡片，把题目填进输入框；没题时给出提示。 */
 export const attachCard = (sessionId: string) => {
+  // 手上这张还没评分：再抽还是同一道题，直接不响应（连提示都不给，免得像报错）
+  if (cardInPlay()) {
+    return
+  }
+  holdCard()
   void (async () => {
-    if (!ready) {
-      await (queueTask ?? loadQueue())
+    if (!queueReady()) {
+      try {
+        await ensureQueue()
+      } catch (error) {
+        releaseCard()
+        guardAuth(error)
+        appendLearningNotice(sessionId, '题目暂时取不到，请稍后再试。')
+        return
+      }
     }
-    if (!ready) {
-      appendLearningNotice(sessionId, '题目暂时取不到，请稍后再试。')
-      return
-    }
-    if (!card) {
+    const next = currentCard()
+    if (!next) {
+      releaseCard()
       appendLearningNotice(sessionId, '今天的复习已经全部完成了，明天再来吧。')
       return
     }
-    setDraftText(sessionId, titleOf(card))
+    setDraftText(sessionId, titleOf(next))
     setFilled(true)
   })()
 }
@@ -125,11 +117,22 @@ export const submitLearning = (sessionId: string) => {
     return
   }
   void (async () => {
-    if (!ready) {
-      await (queueTask ?? loadQueue())
+    if (!queueReady()) {
+      try {
+        await ensureQueue()
+      } catch (error) {
+        guardAuth(error)
+        dropCard()
+        patchLearningReply(sessionId, messageId, {
+          status: 'done',
+          text: '题目暂时取不到，请稍后再试。',
+        })
+        return
+      }
     }
-    const current = ready ? card : null
+    const current = queueReady() ? currentCard() : null
     if (!current) {
+      dropCard()
       patchLearningReply(sessionId, messageId, {
         status: 'done',
         text: '今天没有可复习的题目，明天再来吧。',
@@ -166,6 +169,8 @@ export const submitLearning = (sessionId: string) => {
       void touchCard(current.cardId)
     } catch (error) {
       guardAuth(error)
+      // 答案没取到，这道题不能算答完：放开附件，让用户重新抽一张
+      dropCard()
       patchLearningReply(sessionId, messageId, {
         status: 'done',
         text: '这道题的内容暂时取不到，请稍后再试。',
@@ -215,7 +220,9 @@ export const rateAnswer = async (
   // 与复习页共用同一个评分核心：409 时先重取同一张卡再评，保住用户点的评分。
   const outcome = await submitRating(meta.cardId, rating)
   if (outcome.kind === 'rated') {
-    card = outcome.result.next ?? null
+    // 这张卡已经评完：`next` 成为下一张待抽的卡，附件重新可用
+    releaseCard()
+    setNextCard(outcome.result.next ?? null)
     patchMeta(sessionId, message, {
       rating,
       ratingPending: false,
@@ -224,6 +231,7 @@ export const rateAnswer = async (
     return
   }
   if (outcome.kind === 'expired') {
+    dropCard()
     patchMeta(sessionId, message, {
       ratingPending: false,
       notice: '这张卡已过期，请重新点附件抽题。',
@@ -231,6 +239,7 @@ export const rateAnswer = async (
     return
   }
   guardAuth(outcome.error)
+  // 网络之类的失败：这张卡还等着评分，先别让附件换题，让用户重按评分
   patchMeta(sessionId, message, {
     ratingPending: false,
     notice: '抱歉，这次评分没有提交成功，请再点一次。',
@@ -263,7 +272,15 @@ export const undoRating = async (sessionId: string, message: AssistantMessage) =
   // 撤销成功后服务端已把这张卡放回待评分表，重评不依赖下面这次刷新。
   patchMeta(sessionId, message, { rating: null, undoToken: null, undoPending: false })
   try {
-    card = (await refreshQueue(cardId)) ?? card
+    const recovered = await refreshQueue(cardId)
+    if (recovered) {
+      // 这道题又回到手上（还等着评分）：附件不再抽新题，输入框空着就把题面填回去
+      holdCard()
+      if (!getDraft(sessionId).text.trim()) {
+        setDraftText(sessionId, titleOf(recovered))
+      }
+      setFilled(true)
+    }
   } catch (error) {
     guardAuth(error)
   }

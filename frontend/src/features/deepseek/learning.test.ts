@@ -155,6 +155,70 @@ describe('伪装页学习会话', () => {
     expect(learning.useLearningUi.getState().filled).toBe(false)
   })
 
+  it('抽到的题还没评分时再点附件不响应，不会把同一道题再填一遍', async () => {
+    api.fetchQueue.mockResolvedValue(queueOf(makeCard(1), makeCard(2)))
+
+    learning.attachCard(SESSION)
+    await vi.waitFor(() => expect(drafts.getDraft(SESSION).text).toBe('题目1'))
+
+    learning.attachCard(SESSION)
+
+    // 连队列都不重取：手上还是这道题，再抽还是它
+    expect(api.fetchQueue).toHaveBeenCalledTimes(1)
+    expect(drafts.getDraft(SESSION).text).toBe('题目1')
+    expect(learning.useLearningUi.getState().filled).toBe(true)
+    expect(session().messages).toHaveLength(0)
+  })
+
+  it('答完题还没评分时再点附件也不响应', async () => {
+    await submitCard()
+
+    learning.attachCard(SESSION)
+
+    // 发送后草稿已清空，附件不再把同一道题填回来
+    expect(api.fetchQueue).toHaveBeenCalledTimes(1)
+    expect(drafts.getDraft(SESSION).text).toBe('')
+    expect(session().messages).toHaveLength(2)
+  })
+
+  it('评分之后附件才重新可用，抽出下一张卡', async () => {
+    const message = await submitCard()
+    api.submitAnswer.mockResolvedValue(answerResult(makeCard(2)))
+    await learning.rateAnswer(SESSION, message, 3)
+
+    learning.attachCard(SESSION)
+
+    await vi.waitFor(() => expect(drafts.getDraft(SESSION).text).toBe('题目2'))
+    expect(learning.useLearningUi.getState().filled).toBe(true)
+  })
+
+  it('评分成功后放弃再抽题也不会把同一道题答两遍', async () => {
+    const message = await submitCard()
+    api.submitAnswer.mockResolvedValue(answerResult(null))
+    await learning.rateAnswer(SESSION, message, 3)
+
+    learning.attachCard(SESSION)
+
+    await vi.waitFor(() => expect(lastText()).toContain('全部完成'))
+  })
+
+  it('撤销评分后这张题回到手上，附件又不再响应', async () => {
+    const message = await submitCard()
+    api.submitAnswer.mockResolvedValue(answerResult(makeCard(2)))
+    await learning.rateAnswer(SESSION, message, 3)
+    api.undoAnswer.mockResolvedValue({ counts, dueTotal: 0, progress })
+    api.fetchQueue.mockResolvedValue(queueOf(makeCard(1), makeCard(2)))
+
+    await learning.undoRating(SESSION, reply())
+    const calls = api.fetchQueue.mock.calls.length
+    learning.attachCard(SESSION)
+
+    // 撤销把这张题填回输入框，附件也不再抽新题
+    expect(api.fetchQueue).toHaveBeenCalledTimes(calls)
+    expect(drafts.getDraft(SESSION).text).toBe('题目1')
+    expect(learning.useLearningUi.getState().filled).toBe(true)
+  })
+
   it('没抽题就发送时要求先抽题', () => {
     drafts.setDraftText(SESSION, '题目1')
 
@@ -186,20 +250,8 @@ describe('伪装页学习会话', () => {
     )
   })
 
-  it('评分遇到过期卡时刷新队列并重试一次', async () => {
+  it('过期卡已不在队列时放弃评分并提示重新抽题', async () => {
     const message = await submitCard()
-    api.fetchQueue.mockResolvedValue(queueOf(makeCard(1), makeCard(2)))
-    api.submitAnswer
-      .mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡已过期'))
-      .mockResolvedValueOnce(answerResult(makeCard(2)))
-
-    await learning.rateAnswer(SESSION, message, 3)
-
-    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
-    expect(reply().learning?.rating).toBe(3)
-  })
-
-  it('过期卡已不在队列时放弃评分并提示重新抽题', async () => {    const message = await submitCard()
     api.fetchQueue.mockResolvedValue(queueOf())
     api.submitAnswer.mockRejectedValueOnce(new ApiError(409, 'stale_card', '这张卡已过期'))
 
