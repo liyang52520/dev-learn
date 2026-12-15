@@ -191,7 +191,7 @@ const wslBlocks = (start: number): ReplyBlock[] => {
       pages
     ),
     paragraph(
-      '启动后第一件事是 `/connect`，选 OpenCode 账号或你自己的 Key，再用 `/models` 挑模型。有个点顺带提醒：V1 的 npm 包是 `opencode-ai`，V2 改成了 `@opencode/cli`，两套装在一起会互相覆盖，只留一套。\n\n后面的配置我按顺序往下讲：点输入框左边的附件，我抽到哪题就讲哪题。',
+      '启动后第一件事是 `/connect`，选 OpenCode 账号或你自己的 Key，再用 `/models` 挑模型。有个点顺带提醒：V1 的 npm 包是 `opencode-ai`，V2 改成了 `@opencode/cli`，两套装在一起会互相覆盖，只留一套。',
       3,
       pages
     ),
