@@ -359,6 +359,9 @@ npm run typecheck && npm run lint && npm run test && npm run build
    （`.colpkg`，保留 30 份），每天自动提交全部数据并推送本机分支；`/admin/backup`
    可手动推送、合并别的机器分支、逐文件解决冲突，或用对方整份覆盖本机（保留安全引用）。
    覆盖与恢复都会写 `refs/backup/*`，`/admin/backup` 可一键恢复到任一安全引用（恢复前再留一份）。
+   远端地址不写死在代码里，唯一真相是数据仓 `.git/config` 的 `origin`：`/admin/backup`
+   顶部可改（支持 https / ssh / `git@主机:路径` / 本地路径），保存前先探测连通性，
+   连不上的地址不写入（避免备份静默失效）；换地址只改配置，不动本机历史与工作区。
 3. `/api/review/answer` 直接返回下一张卡；浏览器只回 `cardId + rating + clientId`。评分返回一次性
    `undoToken`（10 分钟有效，按 `clientId` 隔离，`/api/review/undo` 校验），显示答案时调
    `/api/review/touch` 延长该卡有效期，避免长时间停留后被判过期。埋藏/暂停/标记走

@@ -105,6 +105,7 @@ export default function AdminEditorPage() {
           </footer>
         </main>
       </div>
+      {editor.confirmDialog}
     </div>
   )
 }

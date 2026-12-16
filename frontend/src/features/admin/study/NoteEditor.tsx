@@ -6,6 +6,7 @@ import type { AdminNoteFile } from '@/types/models'
 
 import { uploadNote } from '../api'
 import { AdminToast } from '../AdminToast'
+import { useConfirm } from '../useConfirm'
 import type { DraftNote } from './bank-types'
 import { NoteCard } from './NoteCard'
 
@@ -26,6 +27,7 @@ function nextLabel(notes: DraftNote[]): string {
 }
 
 export function NoteEditor({ topicId, no, notes, onChange }: Props) {
+  const { confirm, dialog } = useConfirm()
   const [uploading, setUploading] = useState(-1)
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState<{ file: AdminNoteFile; label: string } | null>(null)
@@ -38,12 +40,17 @@ export function NoteEditor({ topicId, no, notes, onChange }: Props) {
     onChange([...notes, { label: nextLabel(notes), kind: 'images', ...EMPTY }])
   }
 
-  const setKind = (index: number, kind: DraftNote['kind']) => {
+  const setKind = async (index: number, kind: DraftNote['kind']) => {
     const note = notes[index]
     if (note.kind === kind) return
     if (note.files.length > 0 || note.markdown.trim()) {
       const target = kind === 'markdown' ? 'Markdown' : '截图'
-      const ok = window.confirm(`切换为${target}会清空这条笔记当前的内容，确定继续？`)
+      const ok = await confirm({
+        title: `切换为${target}`,
+        message: '会清空这条笔记当前的内容。',
+        confirmText: '切换',
+        danger: true,
+      })
       if (!ok) return
     }
     update(index, { kind, ...EMPTY })
@@ -91,7 +98,7 @@ export function NoteEditor({ topicId, no, notes, onChange }: Props) {
           note={note}
           uploading={uploading === index}
           onPatch={(patch) => update(index, patch)}
-          onKindChange={(kind) => setKind(index, kind)}
+          onKindChange={(kind) => void setKind(index, kind)}
           onRemove={() => onChange(notes.filter((_, position) => position !== index))}
           onRemoveFile={(file) =>
             update(index, {
@@ -116,6 +123,7 @@ export function NoteEditor({ topicId, no, notes, onChange }: Props) {
           onClose={() => setZoom(null)}
         />
       )}
+      {dialog}
     </section>
   )
 }

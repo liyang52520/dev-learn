@@ -1,0 +1,46 @@
+/* —— 数据备份：远端地址 —— */
+
+.backup-remote-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.backup-remote-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.backup-remote-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.backup-remote-input:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.backup-remote-row .admin-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .backup-remote-row {
+    flex-wrap: wrap;
+  }
+
+  .backup-remote-input {
+    flex-basis: 100%;
+  }
+}

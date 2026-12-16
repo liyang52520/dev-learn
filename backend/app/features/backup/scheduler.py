@@ -37,7 +37,7 @@ def auto_push() -> None:
     """每日一次：提交全部改动并推送本机分支；失败一小时后重试。"""
     if repo.merge_in_progress() or not repo.repo_ready():
         return
-    data = repo.read_state()
+    data = state.read_state()
     now = int(time.time())
     if now - int(data.get("last_push_at") or 0) < DAILY_SECONDS:
         return

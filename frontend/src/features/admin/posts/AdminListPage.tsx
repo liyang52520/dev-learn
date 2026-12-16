@@ -15,7 +15,6 @@ import { usePostListActions } from './usePostListActions'
 type Tab = 'all' | 'posts' | 'drafts'
 
 const PAGE_SIZE = 10
-
 const TABS = [
   ['all', '全部'],
   ['posts', '已发布'],
@@ -30,7 +29,8 @@ export default function AdminListPage() {
   const [newOpen, setNewOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [notice, setNotice] = useState<AdminNotice | null>(null)
-  const { busy, setBusy, refresh, togglePublish, remove } = usePostListActions(setNotice)
+  const { busy, setBusy, refresh, togglePublish, remove, confirmDialog } =
+    usePostListActions(setNotice)
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'posts', keyword],
@@ -144,6 +144,7 @@ export default function AdminListPage() {
       )}
 
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
+      {confirmDialog}
     </>
   )
 }

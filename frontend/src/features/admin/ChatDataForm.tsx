@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { clearHistory, exportHistory, importHistory } from '@/features/chat/services/chat/backup'
 import { initChat, useChatStore } from '@/features/chat/services/chat/store'
 
+import { useConfirm } from './useConfirm'
+
 type Notice = { tone: 'success' | 'error'; text: string } | null
 
 /** 对话数据：导入、导出与清空全部历史对话，复用对话模块的导入导出实现。 */
@@ -13,6 +15,7 @@ export function ChatDataForm() {
   const [busy, setBusy] = useState<'export' | 'import' | 'delete' | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     void initChat()
@@ -41,9 +44,13 @@ export function ChatDataForm() {
   }
 
   const onPickFile = async (file: File) => {
-    if (!window.confirm('导入会覆盖当前全部历史对话与附件，确定继续？')) {
-      return
-    }
+    const ok = await confirm({
+      title: '导入历史对话',
+      message: '导入会覆盖当前全部历史对话与附件，确定继续？',
+      confirmText: '导入',
+      danger: true,
+    })
+    if (!ok) return
     setBusy('import')
     setNotice(null)
     try {
@@ -60,9 +67,13 @@ export function ChatDataForm() {
   }
 
   const onDelete = async () => {
-    if (!window.confirm('删除后所有对话、附件和未发送草稿都将被清空且无法找回，确定删除？')) {
-      return
-    }
+    const ok = await confirm({
+      title: '清空全部对话',
+      message: '删除后所有对话、附件和未发送草稿都将被清空且无法找回，确定删除？',
+      confirmText: '全部删除',
+      danger: true,
+    })
+    if (!ok) return
     setBusy('delete')
     setNotice(null)
     try {
@@ -145,6 +156,7 @@ export function ChatDataForm() {
           {notice.text}
         </p>
       ) : null}
+      {dialog}
     </section>
   )
 }

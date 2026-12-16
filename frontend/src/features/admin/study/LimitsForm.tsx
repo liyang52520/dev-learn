@@ -4,6 +4,7 @@ import { errorMessage } from '@/shared/api/client'
 import type { ReviewConfig, ReviewStats } from '@/types/models'
 
 import { AdminToast, type AdminNotice } from '../AdminToast'
+import { useConfirm } from '../useConfirm'
 import { saveStudyConfig } from '../api'
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 }
 
 export function LimitsForm({ config, stats, onSaved }: Props) {
+  const { confirm, dialog } = useConfirm()
   const [newPerDay, setNewPerDay] = useState(String(config.newPerDay))
   const [revPerDay, setRevPerDay] = useState(String(config.revPerDay))
   const [feedback, setFeedback] = useState<AdminNotice | null>(null)
@@ -57,7 +59,14 @@ export function LimitsForm({ config, stats, onSaved }: Props) {
     if (jumps.length > 0) {
       warnings.push(`额度将明显提高（${jumps.join('，')}），每天花的时间会明显增加`)
     }
-    if (warnings.length > 0 && !window.confirm(`${warnings.join('；')}。确定要保存吗？`)) return
+    if (warnings.length > 0) {
+      const ok = await confirm({
+        title: '确认保存额度',
+        message: `${warnings.join('；')}。`,
+        confirmText: '保存',
+      })
+      if (!ok) return
+    }
 
     setBusy(true)
     setFeedback(null)
@@ -146,6 +155,7 @@ export function LimitsForm({ config, stats, onSaved }: Props) {
       </button>
 
       <AdminToast notice={feedback} onClose={() => setFeedback(null)} />
+      {dialog}
     </div>
   )
 }

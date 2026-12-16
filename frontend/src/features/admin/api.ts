@@ -3,6 +3,7 @@ import type {
   AdminPostList,
   AdminQuestion,
   AuthState,
+  BackupRemoteProbe,
   BackupResult,
   BackupStatus,
   BankListResponse,
@@ -181,6 +182,14 @@ export function overwriteBackup(branch: string): Promise<BackupResult> {
 
 export function restoreBackup(ref: string): Promise<BackupResult> {
   return apiSend<BackupResult>('POST', '/api/admin/backup/restore', { ref })
+}
+
+export function probeBackupRemote(url: string): Promise<BackupRemoteProbe> {
+  return apiSend<BackupRemoteProbe>('POST', '/api/admin/backup/remote/probe', { url })
+}
+
+export function saveBackupRemote(url: string): Promise<BackupRemoteProbe> {
+  return apiSend<BackupRemoteProbe>('POST', '/api/admin/backup/remote', { url })
 }
 
 export function fetchChatConfig(): Promise<ChatConfig> {

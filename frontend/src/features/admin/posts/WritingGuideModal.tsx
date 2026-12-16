@@ -8,6 +8,7 @@ import { useTheme } from '@/shared/hooks'
 import type { BlogGuide } from '@/types/models'
 import { formatBytes, guideSections } from './guideText'
 import { MarkdownEditor } from './MarkdownEditor'
+import { useConfirm } from '../useConfirm'
 
 type Mode = 'preview' | 'edit'
 type Notice = { tone: 'ok' | 'error'; text: string } | null
@@ -23,6 +24,7 @@ const ENCODER = new TextEncoder()
 export function WritingGuideModal({ guide, onClose }: Props) {
   const { theme } = useTheme()
   const queryClient = useQueryClient()
+  const { confirm, dialog } = useConfirm()
   const [mode, setMode] = useState<Mode>('preview')
   const [draft, setDraft] = useState(guide.content)
   const [baseline, setBaseline] = useState(guide.content)
@@ -41,9 +43,19 @@ export function WritingGuideModal({ guide, onClose }: Props) {
   })
 
   const close = useCallback(() => {
-    if (dirty && !window.confirm('写作规范还有未保存的修改，确定放弃吗？')) return
-    onClose()
-  }, [dirty, onClose])
+    if (!dirty) {
+      onClose()
+      return
+    }
+    void confirm({
+      title: '放弃未保存的修改',
+      message: '写作规范还有未保存的修改。',
+      confirmText: '放弃修改',
+      danger: true,
+    }).then((ok) => {
+      if (ok) onClose()
+    })
+  }, [dirty, onClose, confirm])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -161,6 +173,7 @@ export function WritingGuideModal({ guide, onClose }: Props) {
           </div>
         </footer>
       </div>
+      {dialog}
     </div>
   )
 }

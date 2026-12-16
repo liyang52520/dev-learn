@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from app.core.errors import AppError
+from app.features.backup import remote as remote_config
 from app.features.backup import repository, scheduler, service, status
+from app.features.backup import state as sync_state
 
 
 class FakeReview:
@@ -246,10 +248,10 @@ def test_auto_push_runs_once_per_day(
     repo_a: tuple[Path, Path, FakeReview], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path, remote, _ = repo_a
-    state = repository.read_state()
-    state["last_push_at"] = 0
-    state["last_attempt_at"] = 0
-    repository.write_state(state)
+    stored = sync_state.read_state()
+    stored["last_push_at"] = 0
+    stored["last_attempt_at"] = 0
+    sync_state.write_state(stored)
 
     (path / "blog" / "a.md").write_text("auto\n", encoding="utf-8")
     scheduler.auto_push()
@@ -308,3 +310,127 @@ def test_status_degrades_when_git_unreadable(
     assert current.branches == []
     assert current.safety_refs == []
     assert "无法读取 git 状态" in current.error
+
+
+def test_remote_probe_reads_branches_without_writing(
+    repo_a: tuple[Path, Path, FakeReview],
+) -> None:
+    path, remote_path, _ = repo_a
+    before = repository.remote_url()
+
+    result = remote_config.probe(str(remote_path))
+
+    assert result.ok
+    assert result.branches == ["main"]
+    assert not result.empty
+    assert repository.remote_url() == before
+    assert path  # 工作区没有被碰过
+
+
+def test_remote_update_switches_origin(
+    repo_a: tuple[Path, Path, FakeReview], tmp_path: Path
+) -> None:
+    path, _, _ = repo_a
+    other = tmp_path / "other.git"
+    subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(other)], check=True)
+
+    result = remote_config.update(remote_config.BackupRemoteUpdate(url=str(other)))
+
+    assert result.ok
+    assert result.empty
+    assert repository.remote_url() == str(other)
+    # 换地址不动历史，HEAD 与工作区保持原样。
+    assert git(path, "rev-parse", "--verify", "HEAD")
+
+
+def test_remote_update_drops_stale_tracking_refs(
+    repo_a: tuple[Path, Path, FakeReview], tmp_path: Path
+) -> None:
+    path, _, _ = repo_a
+    assert "origin/main" in git(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes")
+    other = tmp_path / "other.git"
+    subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(other)], check=True)
+
+    remote_config.update(remote_config.BackupRemoteUpdate(url=str(other)))
+
+    refs = git(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes")
+    assert "origin/main" not in refs
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "   ",
+        "--upload-pack=evil",
+        "-x",
+        "ftp://example.com/x.git",
+        "git@github.com:user/repo.git\nrm -rf /",
+    ],
+)
+def test_remote_rejects_unsafe_url(repo_a: tuple[Path, Path, FakeReview], url: str) -> None:
+    before = repository.remote_url()
+    with pytest.raises(AppError):
+        remote_config.update(remote_config.BackupRemoteUpdate(url=url))
+    assert repository.remote_url() == before
+
+
+def test_remote_masks_token_in_message(
+    repo_a: tuple[Path, Path, FakeReview], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(remote_config, "_ls_remote_heads", lambda url, timeout=60: ["main"])
+    result = remote_config.probe("https://user:secret-token@example.com/x.git")
+
+    assert result.ok
+    assert "secret-token" not in result.url
+    assert result.url == "https://***@example.com/x.git"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "git@github.com:liyang52520/dev-anki.git",
+        "https://github.com/liyang52520/dev-anki.git",
+        "ssh://git@github.com:22/liyang52520/dev-anki.git",
+        "git://example.com/repo.git",
+        "file:///tmp/repo.git",
+        "/tmp/repo.git",
+    ],
+)
+def test_remote_accepts_common_forms(
+    repo_a: tuple[Path, Path, FakeReview], monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    monkeypatch.setattr(remote_config, "_ls_remote_heads", lambda target, timeout=60: [])
+    assert remote_config.probe(url).ok
+
+
+def test_remote_unsupported_when_repo_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    activate(monkeypatch, tmp_path / "empty", "machine/a")
+    with pytest.raises(AppError) as exc:
+        remote_config.update(remote_config.BackupRemoteUpdate(url="https://example.com/x.git"))
+    assert exc.value.code == "backup_repo"
+
+
+def test_remote_unreachable_is_not_saved(
+    repo_a: tuple[Path, Path, FakeReview], tmp_path: Path
+) -> None:
+    """连不上的地址必须当场拒绝：否则备份静默失效，要等自动推送失败才发现。"""
+    before = repository.remote_url()
+    with pytest.raises(AppError) as exc:
+        remote_config.update(remote_config.BackupRemoteUpdate(url=str(tmp_path / "missing.git")))
+
+    assert exc.value.code == "backup_remote_unreachable"
+    assert repository.remote_url() == before
+
+
+def test_remote_accepts_empty_repo(repo_a: tuple[Path, Path, FakeReview], tmp_path: Path) -> None:
+    """空仓库算可用：首次推送要能建立分支。"""
+    other = tmp_path / "fresh.git"
+    subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(other)], check=True)
+
+    result = remote_config.update(remote_config.BackupRemoteUpdate(url=str(other)))
+
+    assert result.ok and result.empty
+    assert repository.remote_url() == str(other)

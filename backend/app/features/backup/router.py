@@ -5,10 +5,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.core.security import guard_admin
-from app.features.backup import service, status
+from app.features.backup import remote, service, status
 from app.features.backup.schemas import (
     BackupBranchRequest,
     BackupRef,
+    BackupRemoteProbe,
+    BackupRemoteUpdate,
     BackupResolveRequest,
     BackupRestoreRequest,
     BackupResult,
@@ -26,6 +28,18 @@ def read_status() -> BackupStatus:
 @router.post("/fetch", response_model=BackupResult)
 def fetch_remote() -> BackupResult:
     return service.fetch_remote()
+
+
+@router.post("/remote/probe", response_model=BackupRemoteProbe)
+def probe_remote(payload: BackupRemoteUpdate) -> BackupRemoteProbe:
+    """只读探测地址，不写配置。"""
+    return remote.probe(payload.url)
+
+
+@router.post("/remote", response_model=BackupRemoteProbe)
+def update_remote(payload: BackupRemoteUpdate) -> BackupRemoteProbe:
+    """改写 origin 地址，立即生效。"""
+    return remote.update(payload)
 
 
 @router.post("/push", response_model=BackupResult)

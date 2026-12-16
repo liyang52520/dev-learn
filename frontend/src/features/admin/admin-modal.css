@@ -46,6 +46,27 @@
   margin-top: 20px;
 }
 
+.admin-confirm {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.admin-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.admin-confirm-body p {
+  margin: 0;
+}
+
+.admin-confirm-body p:first-child {
+  color: var(--ink);
+}
+
 .admin-field {
   display: flex;
   flex-direction: column;

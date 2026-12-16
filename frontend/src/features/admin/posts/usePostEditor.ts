@@ -12,6 +12,7 @@ import {
   uploadImage,
 } from '../api'
 import { errorMessage } from '@/shared/api/client'
+import { useConfirm } from '../useConfirm'
 import type { FrontMatter } from '@/types/models'
 
 const EMPTY: FrontMatter = {
@@ -40,6 +41,7 @@ export function usePostEditor(type: string, slug: string) {
   const [preview, setPreview] = useState('')
   const [mode, setMode] = useState<EditorMode>('edit')
   const [notice, setNotice] = useState('')
+  const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState('')
   const insertRef = useRef<((text: string) => void) | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
@@ -95,7 +97,13 @@ export function usePostEditor(type: string, slug: string) {
   }
 
   const remove = async () => {
-    if (!window.confirm(`删除「${front.title || slug}」？文件会移入 .trash/。`)) return
+    const ok = await confirm({
+      title: `删除「${front.title || slug}」`,
+      message: '文件会移入 backend/.trash/，可以从那里找回。',
+      confirmText: '删除',
+      danger: true,
+    })
+    if (!ok) return
     setBusy('delete')
     try {
       await deletePost(type, slug)
@@ -142,5 +150,6 @@ export function usePostEditor(type: string, slug: string) {
     togglePublish,
     remove,
     upload,
+    confirmDialog: dialog,
   }
 }

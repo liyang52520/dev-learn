@@ -5,6 +5,7 @@ import type { AdminQuestion, BankTopicOption, QuestionWrite } from '@/types/mode
 
 import { createQuestion, deleteQuestion, updateQuestion } from '../api'
 import { AdminToast } from '../AdminToast'
+import { useConfirm } from '../useConfirm'
 import type { DraftNote } from './bank-types'
 import { NoteEditor } from './NoteEditor'
 import { QuestionFields, type QuestionForm } from './QuestionFields'
@@ -34,6 +35,7 @@ export function QuestionEditor({
   onDeleted,
   onCancel,
 }: Props) {
+  const { confirm, dialog } = useConfirm()
   const [topicId, setTopicId] = useState(question?.topicId ?? initialTopicId)
   const [form, setForm] = useState<QuestionForm>(() => ({
     title: question?.title ?? '',
@@ -51,9 +53,14 @@ export function QuestionEditor({
 
   const patch = (value: Partial<QuestionForm>) => setForm((current) => ({ ...current, ...value }))
 
-  const switchTopic = (next: string) => {
+  const switchTopic = async (next: string) => {
     if (notes.some((note) => note.files.length > 0 || note.markdown.trim())) {
-      const ok = window.confirm('切换专题会清空已写的笔记（磁盘截图不会删除），确定继续？')
+      const ok = await confirm({
+        title: '切换专题',
+        message: '切换专题会清空已写的笔记（磁盘截图不会删除）。',
+        confirmText: '切换',
+        danger: true,
+      })
       if (!ok) return
       setNotes([])
     }
@@ -95,9 +102,12 @@ export function QuestionEditor({
 
   const remove = async () => {
     if (!question) return
-    const ok = window.confirm(
-      `确定删除「${question.title}」？对应复习卡片会一起删除，后面的题号与截图名会自动前移。`,
-    )
+    const ok = await confirm({
+      title: `删除「${question.title}」`,
+      message: '对应复习卡片会一起删除，后面的题号与截图名会自动前移。',
+      confirmText: '删除',
+      danger: true,
+    })
     if (!ok) return
     setSaving(true)
     setError('')
@@ -181,6 +191,7 @@ export function QuestionEditor({
         notice={error ? { tone: 'error', text: error } : null}
         onClose={() => setError('')}
       />
+      {dialog}
     </div>
   )
 }

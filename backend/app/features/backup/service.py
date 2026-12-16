@@ -13,8 +13,8 @@ from datetime import datetime
 from typing import Literal, cast
 
 from app.core.errors import AppError
+from app.features.backup import remote, state, status
 from app.features.backup import repository as repo
-from app.features.backup import state, status
 from app.features.backup.schemas import BackupResult
 from app.features.review import service as review_service
 
@@ -62,7 +62,7 @@ def _validate_branch(raw: str) -> str:
     name = raw.strip()
     if name.startswith("origin/"):
         name = name[len("origin/") :]
-    if not repo.valid_branch(name):
+    if not remote.valid_branch(name):
         raise AppError("分支名不合法", code="invalid_params", status=400)
     return name
 

@@ -15,7 +15,11 @@ import {
   resolveBackup,
   restoreBackup,
 } from '../api'
+import type { ConfirmOptions } from '../ConfirmDialog'
+import { useConfirm } from '../useConfirm'
 import { BackupNotes } from './BackupNotes'
+import { mergePrompt, overwritePrompt, restorePrompt } from './prompts'
+import { BackupRemoteForm } from './BackupRemoteForm'
 import { BackupSummary } from './BackupSummary'
 import { MergeConflictPanel } from './MergeConflictPanel'
 import { RemoteBranchList } from './RemoteBranchList'
@@ -25,6 +29,7 @@ export default function AdminBackupPage() {
   const client = useQueryClient()
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState<AdminNotice | null>(null)
+  const { confirm, dialog } = useConfirm()
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['admin', 'backup'],
     queryFn: fetchBackupStatus,
@@ -46,26 +51,18 @@ export default function AdminBackupPage() {
     }
   }
 
-  const merge = (branch: string) => {
-    const ok = window.confirm(
-      `把 ${branch} 合并到本机？\n\n合并会先保存本机改动；如果两边改了同一文件，会暂停复习并让你逐个选择保留哪一侧。\n\n注意：Anki 学习状态是二进制文件，只能整份保留一侧；未选中那侧自上次同步以来的学习记录会丢失。`,
-    )
-    if (ok) void run(`merge:${branch}`, () => mergeBackup(branch))
+  const ask = async (options: ConfirmOptions, key: string, work: () => Promise<BackupResult>) => {
+    if (await confirm(options)) void run(key, work)
   }
 
-  const overwrite = (branch: string) => {
-    const ok = window.confirm(
-      `用 ${branch} 覆盖本机？\n\n会先提交并保留 refs/backup 安全引用，但本机文章、题库和 Anki 学习进度都会被整份替换。`,
-    )
-    if (ok) void run(`overwrite:${branch}`, () => overwriteBackup(branch))
-  }
+  const merge = (branch: string) =>
+    ask(mergePrompt(branch), `merge:${branch}`, () => mergeBackup(branch))
 
-  const restore = (item: BackupRef) => {
-    const ok = window.confirm(
-      `恢复到 ${item.name}（${item.sha}）？\n\n会先把当前状态提交并留一个新的安全引用，再整份回到这个时间点。`,
-    )
-    if (ok) void run(`restore:${item.ref}`, () => restoreBackup(item.ref))
-  }
+  const overwrite = (branch: string) =>
+    ask(overwritePrompt(branch), `overwrite:${branch}`, () => overwriteBackup(branch))
+
+  const restore = (item: BackupRef) =>
+    ask(restorePrompt(item), `restore:${item.ref}`, () => restoreBackup(item.ref))
 
   return (
     <>
@@ -102,6 +99,13 @@ export default function AdminBackupPage() {
         )}
 
         {data && !data.repo && <BackupNotes ownBranch={data.ownBranch} missingRepo />}
+        {data && (
+          <BackupRemoteForm
+            remote={data.remote}
+            missingRepo={!data.repo}
+            onSaved={() => void client.invalidateQueries({ queryKey: ['admin', 'backup'] })}
+          />
+        )}
         {data && data.repo && (
           <>
             <BackupSummary
@@ -123,19 +127,20 @@ export default function AdminBackupPage() {
               busy={busy !== '' || data.merging}
               fetching={busy === 'fetch'}
               onFetch={() => void run('fetch', fetchBackupRemote)}
-              onMerge={merge}
-              onOverwrite={overwrite}
+              onMerge={(branch) => void merge(branch)}
+              onOverwrite={(branch) => void overwrite(branch)}
             />
             <SafetyRefs
               refs={data.safetyRefs ?? []}
               busy={busy !== '' || data.merging}
-              onRestore={restore}
+              onRestore={(item) => void restore(item)}
             />
             <BackupNotes ownBranch={data.ownBranch} />
           </>
         )}
       </main>
       <AdminToast notice={notice} onClose={() => setNotice(null)} />
+      {dialog}
     </>
   )
 }

@@ -92,3 +92,18 @@ class BackupRestoreRequest(ApiModel):
 
 class BackupResolveRequest(ApiModel):
     resolutions: dict[str, Literal["local", "remote"]]
+
+
+class BackupRemoteProbe(ApiModel):
+    """远端地址探测/保存的结果。url 已做 token 脱敏。"""
+
+    ok: bool
+    url: str
+    branches: list[str] = Field(default_factory=list)
+    empty: bool = False
+    message: str
+
+
+class BackupRemoteUpdate(ApiModel):
+    # 空串交给业务层报「不能为空」，这里不拦，避免错误文案变成 pydantic 的英文。
+    url: str = Field(default="", max_length=500)

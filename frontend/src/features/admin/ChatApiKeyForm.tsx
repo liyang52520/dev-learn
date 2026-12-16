@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { errorMessage } from '@/shared/api/client'
 
 import { AdminToast, type AdminNotice } from './AdminToast'
+import { useConfirm } from './useConfirm'
 import { fetchChatConfig, saveChatConfig } from './api'
 
 /** DeepSeek API Key：只读写服务端的 Key。 */
@@ -10,6 +11,7 @@ export function ChatApiKeyForm() {
   const [hasKey, setHasKey] = useState(false)
   const [keyInput, setKeyInput] = useState('')
   const [feedback, setFeedback] = useState<AdminNotice | null>(null)
+  const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -35,7 +37,13 @@ export function ChatApiKeyForm() {
       if (apiKey) {
         payload.apiKey = apiKey
       } else if (keyInput === '' && hasKey) {
-        if (!window.confirm('输入框已清空，保存后会删除当前 API Key。确定删除？')) {
+        const ok = await confirm({
+          title: '删除 API Key',
+          message: '输入框已清空，保存后会删除当前 API Key。',
+          confirmText: '删除',
+          danger: true,
+        })
+        if (!ok) {
           setBusy(false)
           return
         }
@@ -87,6 +95,7 @@ export function ChatApiKeyForm() {
       </div>
 
       <AdminToast notice={feedback} onClose={() => setFeedback(null)} />
+      {dialog}
     </section>
   )
 }

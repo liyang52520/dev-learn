@@ -708,6 +708,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/backup/remote/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probe Remote
+         * @description 只读探测地址，不写配置。
+         */
+        post: operations["probe_remote_api_admin_backup_remote_probe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/backup/remote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Remote
+         * @description 改写 origin 地址，立即生效。
+         */
+        post: operations["update_remote_api_admin_backup_remote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/backup/push": {
         parameters: {
             query?: never;
@@ -998,6 +1038,33 @@ export interface components {
             sha: string;
             /** Createdat */
             createdAt: string;
+        };
+        /**
+         * BackupRemoteProbe
+         * @description 远端地址探测/保存的结果。url 已做 token 脱敏。
+         */
+        BackupRemoteProbe: {
+            /** Ok */
+            ok: boolean;
+            /** Url */
+            url: string;
+            /** Branches */
+            branches?: string[];
+            /**
+             * Empty
+             * @default false
+             */
+            empty: boolean;
+            /** Message */
+            message: string;
+        };
+        /** BackupRemoteUpdate */
+        BackupRemoteUpdate: {
+            /**
+             * Url
+             * @default
+             */
+            url: string;
         };
         /** BackupResolveRequest */
         BackupResolveRequest: {
@@ -3337,6 +3404,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupResult"];
+                };
+            };
+        };
+    };
+    probe_remote_api_admin_backup_remote_probe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupRemoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRemoteProbe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_remote_api_admin_backup_remote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupRemoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRemoteProbe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

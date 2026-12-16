@@ -10,7 +10,9 @@ from typing import Any
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.features.backup import remote
 from app.features.backup import repository as repo
+from app.features.backup import state as sync_state
 from app.features.backup.schemas import (
     BackupBranch,
     BackupConflict,
@@ -32,7 +34,7 @@ def own_branch() -> str:
     else:
         slug = re.sub(r"[^A-Za-z0-9._-]+", "-", socket.gethostname()).strip("-.").lower()
         name = f"machine/{slug or 'machine'}"
-    if not repo.valid_branch(name):
+    if not remote.valid_branch(name):
         raise AppError(
             f"本机分支名不合法：{name}，请用 DATA_SYNC_BRANCH 指定",
             code="backup_branch",
@@ -107,8 +109,8 @@ def _build() -> BackupStatus:
         )
 
     merging = repo.merge_in_progress()
-    state = repo.read_state()
-    merge_branch = str(state.get("merge_branch") or "") if merging else ""
+    stored = sync_state.read_state()
+    merge_branch = str(stored.get("merge_branch") or "") if merging else ""
     rows = repo.remote_branches()
     refs = repo.safety_refs()
     dirty = repo.is_dirty()
@@ -120,7 +122,7 @@ def _build() -> BackupStatus:
         except AppError:
             degraded = True
     own_row = next((row for row in (rows or []) if row["name"] == own), None)
-    last = state.get("last_sync")
+    last = stored.get("last_sync")
     last_sync = BackupLastSync(**last) if isinstance(last, dict) else None
 
     message = ""
