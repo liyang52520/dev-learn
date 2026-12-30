@@ -3,14 +3,15 @@ import { IconButton } from '../chat/components/base/IconButton'
 import { openSearchPanel, useSearchPanel } from '../chat/components/search/searchPanelState'
 import type { AssistantMessage } from '../chat/services/chat/types'
 import { LearningNotes } from './LearningNotes'
-import { editUrl, rateAnswer, undoRating } from './learning'
+import { rateAnswer, undoRating } from './learning'
+import { shareLearningAnswer } from './learningShare'
 import { AnswerIcon } from './answerIcons'
 import { siteAt, SiteBadge } from './fakeSites'
 import styles from './learning.module.css'
 
 const RATE_LABELS = ['忘记', '模糊', '记得', '简单']
 
-/** 学习回答正文下方：出处胶囊、免责声明、评分图标与撤销/编辑题目。 */
+/** 学习回答正文下方：出处胶囊、评分图标、撤销与引用整题。 */
 export const LearningExtras = ({
   sessionId,
   message,
@@ -74,10 +75,10 @@ export const LearningExtras = ({
         />
         <IconButton
           icon={<AnswerIcon index={5} />}
-          tooltip="编辑这道题（新标签页打开）"
+          tooltip="引用整个问题和答案"
           tooltipPlacement="bottom"
-          aria-label="编辑这道题（新标签页打开）"
-          onClick={() => window.open(editUrl(meta.qid), '_blank', 'noopener')}
+          aria-label="引用整个问题和答案"
+          onClick={() => void shareLearningAnswer(sessionId, message)}
         />
       </div>
       {meta.notice ? <div className={styles.notice}>{meta.notice}</div> : null}

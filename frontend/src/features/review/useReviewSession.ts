@@ -18,6 +18,7 @@ export function useReviewSession() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [card, setCard] = useState<ReviewCard | null>(null)
   const [answerHtml, setAnswerHtml] = useState('')
+  const [answerMarkdown, setAnswerMarkdown] = useState('')
   const [notes, setNotes] = useState<StudyNote[]>([])
   const [counts, setCounts] = useState<ReviewCounts>({ new: 0, learning: 0, review: 0 })
   const [dueTotal, setDueTotal] = useState(0)
@@ -68,6 +69,7 @@ export function useReviewSession() {
     setElapsedMs(spent)
     setCard(null)
     setAnswerHtml('')
+    setAnswerMarkdown('')
     setPhase('done')
     clearSession()
     void loadStats(true)
@@ -86,6 +88,7 @@ export function useReviewSession() {
         }
         if (segmentRef.current === null) segmentRef.current = Date.now()
         setAnswerHtml('')
+        setAnswerMarkdown('')
         setCard(data.cards[0])
         setPhase('question')
       } catch (err) {
@@ -122,6 +125,7 @@ export function useReviewSession() {
     mounted,
     loadNext,
     setAnswerHtml,
+    setAnswerMarkdown,
     setNotes,
     setPhase,
     setToast,
@@ -165,6 +169,7 @@ export function useReviewSession() {
         setUndoToken(data.undoToken)
         applyProgress(data.progress)
         setAnswerHtml('')
+        setAnswerMarkdown('')
         if (!data.next) {
           finish()
         } else {
@@ -264,6 +269,7 @@ export function useReviewSession() {
     phase,
     card,
     answerHtml,
+    answerMarkdown,
     notes,
     counts,
     dueTotal,

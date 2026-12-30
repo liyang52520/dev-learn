@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { reviewSource } from '@/features/chat/context/fullReference'
+import { pushRichContext } from '@/features/chat/context/richContext'
 import { HtmlContent } from '@/shared/components/HtmlContent'
-import type { ReviewCard } from '@/types/models'
+import type { ReviewCard, StudyNote } from '@/types/models'
 
 import { RatingBar } from './RatingBar'
 import { STATE_LABELS, type CardAction, type Phase } from '../types'
@@ -10,10 +13,11 @@ type Props = {
   card: ReviewCard
   phase: Phase
   answerHtml: string
+  answerMarkdown: string
   revealing: boolean
   canUndo: boolean
   busy: boolean
-  notesCount: number
+  notes: StudyNote[]
   notesOpen: boolean
   onReveal: () => void
   onUndo: () => void
@@ -36,10 +40,25 @@ function questionLinks(card: ReviewCard): { origin: string; edit: string } | nul
 }
 
 export function QuestionCard(props: Props) {
-  const { card, phase, answerHtml, revealing, canUndo, busy, notesCount, notesOpen } = props
+  const { card, phase, answerHtml, answerMarkdown, revealing, canUndo, busy, notes, notesOpen } =
+    props
   const links = questionLinks(card)
   const waiting = phase === 'loading' || !card
-  const canShowNotes = phase === 'answer' && notesCount > 0
+  const canShowNotes = phase === 'answer' && notes.length > 0
+  const [asking, setAsking] = useState(false)
+  const canAsk = phase === 'answer' && answerMarkdown.length > 0
+
+  const ask = async () => {
+    if (asking) return
+    const source = reviewSource(card, answerMarkdown)
+    if (!source) return
+    setAsking(true)
+    try {
+      await pushRichContext(source)
+    } finally {
+      setAsking(false)
+    }
+  }
 
   return (
     <div className={`review-panel review-card${phase === 'question' ? ' is-question' : ''}`} aria-busy={busy}>
@@ -59,6 +78,18 @@ export function QuestionCard(props: Props) {
             >
               编辑
             </Link>
+            {canAsk && (
+              <button
+                type="button"
+                className="quick-edit"
+                onClick={() => void ask()}
+                disabled={asking}
+                aria-busy={asking}
+                title="把整道题（题目与答案）送进 AI 对话"
+              >
+                问 AI
+              </button>
+            )}
             {canShowNotes && (
               <button
                 type="button"
@@ -67,7 +98,7 @@ export function QuestionCard(props: Props) {
                 aria-expanded={notesOpen}
                 title={notesOpen ? '收起笔记' : '在右侧查看这道题的笔记'}
               >
-                笔记<span className="review-notes-count">{notesCount}</span>
+                笔记<span className="review-notes-count">{notes.length}</span>
               </button>
             )}
           </>

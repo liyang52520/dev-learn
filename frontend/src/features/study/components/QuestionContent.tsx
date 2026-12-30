@@ -1,31 +1,24 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { pushContext } from '@/features/chat/context/contextActions'
+import { questionSource } from '@/features/chat/context/fullReference'
+import { pushRichContext } from '@/features/chat/context/richContext'
 import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon } from '@/shared/components/Icons'
 import { HtmlContent } from '@/shared/components/HtmlContent'
 import type { QuestionDetail } from '@/types/models'
 
 export function QuestionContent({ question }: { question: QuestionDetail }) {
   const topic = question.topic
+  const [asking, setAsking] = useState(false)
 
-  const askQuestion = () => {
-    const answer = document.querySelector('.study-answer')?.textContent?.trim() ?? ''
-    const lines = [
-      `题目：${question.title}`,
-      `专题：${topic.label} · 第 ${question.no} 题`,
-    ]
-    if (question.aliases.length > 0) {
-      lines.push(`同义题面：${question.aliases.join('；')}`)
+  const askQuestion = async () => {
+    if (asking) return
+    setAsking(true)
+    try {
+      await pushRichContext(questionSource(question))
+    } finally {
+      setAsking(false)
     }
-    if (answer) {
-      lines.push('', '答案：', answer.slice(0, 6000))
-    }
-    void pushContext({
-      kind: 'question',
-      title: `${topic.label} · 第 ${question.no} 题`,
-      text: lines.join('\n'),
-      url: window.location.pathname,
-    })
   }
 
   return (
@@ -41,8 +34,10 @@ export function QuestionContent({ question }: { question: QuestionDetail }) {
             <button
               type="button"
               className="quick-edit"
-              onClick={askQuestion}
-              title="把题目和答案送进 AI 对话"
+              onClick={() => void askQuestion()}
+              disabled={asking}
+              aria-busy={asking}
+              title="把整道题（题干、要点与答案）送进 AI 对话"
             >
               追问 AI
             </button>

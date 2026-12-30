@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { askContextInPage, pushContext, resolveContextTarget } from './contextActions'
+import { pushContext, resolveContextTarget } from './contextActions'
+import { askRichContextInPage, pushRichContext, type ImageRef } from './richContext'
+import { collectRangeImages } from './selectionImages'
 import { useDock } from '../dock/dockState'
 import { addDraftFiles } from '../services/chat/drafts'
 import { fetchPageImage } from '../services/imageContext'
@@ -15,6 +17,8 @@ export type TextAction = {
   text: string
   title: string
   url?: string
+  /** 选中区域覆盖到的正文图片，点击问 AI 时随文字一起上传 */
+  images: ImageRef[]
   /** 对话内划词：这条消息对应的页面/题目归属 */
   scope?: string
   top: number
@@ -86,7 +90,8 @@ export const usePageSelection = ({
         setTextAction(null)
         return
       }
-      const rect = selection.getRangeAt(0).getBoundingClientRect()
+      const range = selection.getRangeAt(0)
+      const rect = range.getBoundingClientRect()
       if (rect.width === 0 && rect.height === 0) {
         setTextAction(null)
         return
@@ -109,6 +114,7 @@ export const usePageSelection = ({
         url: conversation
           ? undefined
           : `${window.location.pathname}${window.location.search}`,
+        images: collectRangeImages(range, conversation),
         scope,
         top,
         left,
@@ -192,18 +198,20 @@ export const usePageSelection = ({
     if (!textAction) {
       return
     }
-    const context = {
+    const action = textAction
+    const source = {
       kind: 'text' as const,
-      title: textAction.title,
-      text: textAction.text,
-      url: textAction.url,
+      title: action.title,
+      text: action.text,
+      url: action.url,
+      images: action.images,
     }
     if (conversation) {
-      if (textAction.scope) {
-        void askContextInPage(context, textAction.scope)
+      if (action.scope) {
+        void askRichContextInPage(source, action.scope)
       }
     } else {
-      void pushContext(context, scopeKey)
+      void pushRichContext(source, scopeKey)
     }
     setTextAction(null)
     window.getSelection()?.removeAllRanges()

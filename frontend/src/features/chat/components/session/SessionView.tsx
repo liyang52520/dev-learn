@@ -19,6 +19,7 @@ export const SessionView = ({
   renderExtra,
   onAttach,
   onSend,
+  onEditQuestion,
   busy,
 }: {
   session: Session
@@ -32,6 +33,8 @@ export const SessionView = ({
   renderExtra?: (message: AssistantMessage) => ReactNode
   onAttach?: () => void
   onSend?: () => void
+  /** 伪装页：学习提问的铅笔按钮打开题库后台 */
+  onEditQuestion?: (qid: string) => void
   busy?: boolean
 }) => {
   const t = useTranslate()
@@ -54,6 +57,7 @@ export const SessionView = ({
         learning={learning}
         quickNav={quickNav}
         renderExtra={renderExtra}
+        onEditQuestion={onEditQuestion}
         footer={
           <div className={styles.inputContainer}>
             <ChatInput

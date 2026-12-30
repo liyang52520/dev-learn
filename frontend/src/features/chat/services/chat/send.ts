@@ -28,7 +28,15 @@ import {
   type UserMessage,
 } from './types'
 
-type QuoteLike = { title: string; text: string; url?: string }
+type QuoteLike = {
+  kind?: 'text' | 'question' | 'article' | 'image'
+  title: string
+  text: string
+  url?: string
+}
+
+const quoteKind = (kind: QuoteLike['kind']): 'text' | 'question' | 'article' =>
+  kind === 'question' ? 'question' : kind === 'article' ? 'article' : 'text'
 
 const composeQuotes = (text: string, quotes: readonly QuoteLike[]): string => {
   if (quotes.length === 0) {
@@ -115,7 +123,7 @@ export const sendMessage = (targetSessionId: string | null) => {
     content: composeQuestion(text, contexts),
     userText: text,
     quotes: contexts.map((context) => ({
-      kind: context.kind === 'question' ? ('question' as const) : ('text' as const),
+      kind: quoteKind(context.kind),
       title: context.title,
       text: context.text,
       url: context.url,

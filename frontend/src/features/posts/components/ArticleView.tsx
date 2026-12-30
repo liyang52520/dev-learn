@@ -1,5 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useAuth } from '@/features/admin/auth/useAuth'
+import { articleSource } from '@/features/chat/context/fullReference'
+import { pushRichContext } from '@/features/chat/context/richContext'
 import { ArrowRightIcon } from '@/shared/components/Icons'
 import { BrandMark } from '@/shared/components/BrandMark'
 import { HtmlContent } from '@/shared/components/HtmlContent'
@@ -8,6 +12,17 @@ import { MobileToc, Toc } from './Toc'
 
 export function ArticleView({ post }: { post: PostDetail }) {
   const { meta } = post
+  const { authenticated } = useAuth()
+  const [asking, setAsking] = useState(false)
+  const askArticle = async () => {
+    if (asking) return
+    setAsking(true)
+    try {
+      await pushRichContext(articleSource(post))
+    } finally {
+      setAsking(false)
+    }
+  }
   return (
     <article className="article">
       <header className="article-header">
@@ -16,15 +31,29 @@ export function ArticleView({ post }: { post: PostDetail }) {
             <span className="eyebrow-dot" />
             BLOG NOTES
           </p>
-          <Link
-            className="quick-edit"
-            to={`/admin/edit/${meta.type}/${encodeURIComponent(meta.slug)}`}
-            target="_blank"
-            rel="noreferrer"
-            title="在新标签页打开后台编辑器"
-          >
-            编辑
-          </Link>
+          {authenticated && (
+            <span className="article-head-actions">
+              <button
+                type="button"
+                className="quick-edit"
+                onClick={() => void askArticle()}
+                disabled={asking}
+                aria-busy={asking}
+                title="把整篇文章（含图片、代码与表格）送进 AI 对话"
+              >
+                问 AI
+              </button>
+              <Link
+                className="quick-edit"
+                to={`/admin/edit/${meta.type}/${encodeURIComponent(meta.slug)}`}
+                target="_blank"
+                rel="noreferrer"
+                title="在新标签页打开后台编辑器"
+              >
+                编辑
+              </Link>
+            </span>
+          )}
         </div>
         <h1>{meta.title}</h1>
         <div className="article-meta">

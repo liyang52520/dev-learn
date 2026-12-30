@@ -12,6 +12,13 @@ import styles from './ChatInput.module.css'
 
 const excerpt = (text: string) => (text.length > 120 ? `${text.slice(0, 120)}…` : text)
 
+const KIND_LABELS: Record<DraftContext['kind'], string> = {
+  text: '引用',
+  question: '题目',
+  article: '文章',
+  image: '引用',
+}
+
 /** 输入框上方的引用卡片：样式与附件卡片一致，可点开原文、可移除。 */
 export const DraftContexts = ({
   sessionId,
@@ -40,7 +47,7 @@ export const DraftContexts = ({
   return (
     <>
       {items.map((item) => {
-        const kind = item.kind === 'question' ? '题目' : '引用'
+        const kind = KIND_LABELS[item.kind]
         const open = item.url
           ? () => window.open(item.url, '_blank', 'noopener,noreferrer')
           : undefined

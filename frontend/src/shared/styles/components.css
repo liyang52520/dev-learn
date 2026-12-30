@@ -108,12 +108,20 @@
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: transparent;
   color: var(--ink-2);
+  font-family: inherit;
   font-size: 11px;
   letter-spacing: 0.02em;
   text-transform: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.quick-edit:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 .quick-edit:hover {

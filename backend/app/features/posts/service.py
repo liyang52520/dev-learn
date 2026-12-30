@@ -30,7 +30,7 @@ from app.rendering.markdown import render_markdown
 
 _lock = threading.RLock()
 _meta_cache: dict[tuple[str, str], tuple[tuple[int, int], PostMeta]] = {}
-_detail_cache: dict[tuple[str, str], tuple[tuple[int, int], tuple[str, list[TocItem]]]] = {}
+_detail_cache: dict[tuple[str, str], tuple[tuple[int, int], tuple[str, list[TocItem], str]]] = {}
 _list_cache: dict[str, tuple[str, list[PostMeta]]] = {}
 
 
@@ -81,7 +81,7 @@ def get_detail(post_type: PostType, slug: str) -> PostDetail | None:
     with _lock:
         cached = _detail_cache.get(key)
     if cached and cached[0] == stamp:
-        html, toc = cached[1]
+        html, toc, markdown = cached[1]
     else:
         raw = repository.read(post_type, slug)
         if raw is None:
@@ -90,15 +90,16 @@ def get_detail(post_type: PostType, slug: str) -> PostDetail | None:
         rendered = render_markdown(parsed.body)
         html = rendered.html
         toc = [TocItem(depth=item.depth, text=item.text, id=item.id) for item in rendered.toc]
+        markdown = parsed.body
         with _lock:
-            _detail_cache[key] = (stamp, (html, toc))
+            _detail_cache[key] = (stamp, (html, toc, markdown))
         meta = parsed.meta
-        return PostDetail(meta=meta, html=html, toc=toc)
+        return PostDetail(meta=meta, html=html, markdown=markdown, toc=toc)
 
     cached_meta = meta_of(post_type, slug)
     if cached_meta is None:
         return None
-    return PostDetail(meta=cached_meta, html=html, toc=toc)
+    return PostDetail(meta=cached_meta, html=html, markdown=markdown, toc=toc)
 
 
 def get_published_detail(slug: str) -> PostDetail | None:

@@ -13,7 +13,7 @@ const ChatOverlay = lazy(() => import('@/features/chat/ChatOverlay').then((m) =>
 
 export default function ReviewPage() {
   const session = useReviewSession()
-  const { phase, card, stats } = session
+  const { phase, card, stats, answerMarkdown } = session
   const [notesOpen, setNotesOpen] = useState(false)
   useDocumentTitle(card?.question?.title ? `复习：${card.question.title}` : '复习')
 
@@ -113,10 +113,11 @@ export default function ReviewPage() {
           card={card}
           phase={phase}
           answerHtml={session.answerHtml}
+          answerMarkdown={answerMarkdown}
           revealing={session.revealing}
           canUndo={session.canUndo}
           busy={session.busy}
-          notesCount={session.notes.length}
+          notes={session.notes}
           notesOpen={notesOpen}
           onReveal={() => void session.reveal()}
           onUndo={() => void session.undo()}
@@ -125,7 +126,6 @@ export default function ReviewPage() {
           onToggleNotes={() => setNotesOpen((open) => !open)}
         />
       )}
-
       {showNotes && (
         <>
           <button

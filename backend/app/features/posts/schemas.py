@@ -38,6 +38,7 @@ class PostRef(ApiModel):
 class PostDetail(ApiModel):
     meta: PostMeta
     html: str
+    markdown: str = ""
     toc: list[TocItem]
     prev: PostRef | None = None
     next: PostRef | None = None

@@ -1456,6 +1456,11 @@ export interface components {
             meta: components["schemas"]["PostMeta"];
             /** Html */
             html: string;
+            /**
+             * Markdown
+             * @default
+             */
+            markdown: string;
             /** Toc */
             toc: components["schemas"]["TocItem"][];
             prev?: components["schemas"]["PostRef"] | null;

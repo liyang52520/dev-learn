@@ -25,6 +25,12 @@
   gap: 16px;
 }
 
+.article-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .article-header h1 {
   margin-top: 20px;
   font-size: clamp(38px, 4.6vw, 56px);

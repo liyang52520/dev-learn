@@ -46,7 +46,9 @@ export const ChatContextBridge = ({
         >
           <button type="button" className={styles.ask} onClick={askText}>
             <Spark />
-            问 AI
+            {textAction.images.length > 0
+              ? `问 AI · 含 ${textAction.images.length} 张图`
+              : '问 AI'}
           </button>
         </div>
       ) : null}

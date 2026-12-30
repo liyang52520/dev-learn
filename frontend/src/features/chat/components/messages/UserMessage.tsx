@@ -28,6 +28,7 @@ export const UserMessage = memo(function UserMessage({
   versions,
   onSelectVersion,
   editInert = false,
+  onEditQuestion,
 }: {
   sessionId: string
   message: UserMessageType
@@ -40,8 +41,11 @@ export const UserMessage = memo(function UserMessage({
   onSelectVersion: SelectMessageVersion
   /** 伪装页：学习会话的编辑按钮保留外观，但点击不进入编辑 */
   editInert?: boolean
+  /** 伪装页：学习提问的编辑按钮改为编辑题目（新标签页打开） */
+  onEditQuestion?: () => void
 }) {
   const t = useTranslate()
+  const editTip = onEditQuestion ? '编辑这道题（新标签页打开）' : t('editMessage')
   const display = message.userText ?? message.content
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(display)
@@ -87,7 +91,8 @@ export const UserMessage = memo(function UserMessage({
       {message.quotes && message.quotes.length > 0 ? (
         <div className={styles.quotes}>
           {message.quotes.map((quote, index) => {
-            const kind = quote.kind === 'question' ? '题目' : '引用'
+            const kind =
+              quote.kind === 'question' ? '题目' : quote.kind === 'article' ? '文章' : '引用'
             const open = quote.url
               ? () => window.open(quote.url, '_blank', 'noopener,noreferrer')
               : undefined
@@ -157,10 +162,14 @@ export const UserMessage = memo(function UserMessage({
               {display ? <CopyButton text={display} /> : null}
               <IconButton
                 icon={<IconEditOutline16 />}
-                tooltip={t('editMessage')}
+                tooltip={editTip}
                 tooltipPlacement="bottom"
-                disabled={busy}
+                disabled={busy && !onEditQuestion}
                 onClick={() => {
+                  if (onEditQuestion) {
+                    onEditQuestion()
+                    return
+                  }
                   if (editInert) {
                     return
                   }

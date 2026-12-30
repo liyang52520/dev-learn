@@ -34,7 +34,7 @@ type MessageBranch = {
 
 /** 用户消息里携带的页面引用；发送给模型时已拼进 content，这里只用于界面展示来源卡片。 */
 export type MessageQuote = {
-  kind: 'text' | 'question'
+  kind: 'text' | 'question' | 'article'
   title: string
   text: string
   url?: string

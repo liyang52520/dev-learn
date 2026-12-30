@@ -81,16 +81,3 @@ export const pushContext = async (
   addDraftContext(target, context)
   useDock.getState().openDock()
 }
-
-/**
- * 对话内划词追问：不开悬浮窗，直接切到当前题目这段对话；
- * 换题后重新开一段。选中的文字作为引用进入输入框，不会自动发送。
- */
-export const askContextInPage = async (
-  context: Omit<DraftContext, 'id'>,
-  scope?: string
-) => {
-  await initChat()
-  const target = resolveTarget(scopeKey(scope))
-  addDraftContext(target, context)
-}

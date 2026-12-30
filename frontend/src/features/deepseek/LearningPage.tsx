@@ -14,7 +14,7 @@ import { useChatBoot, useChatGlobalEffects } from '../chat/services/chat/useChat
 import type { AssistantMessage } from '../chat/services/chat/types'
 import { LearningExtras } from './LearningExtras'
 import { useDeepseekSessionRoute } from './sessionRoute'
-import { attachCard, learningQuestionScope, submitLearning, useLearningUi } from './learning'
+import { attachCard, editUrl, learningQuestionScope, submitLearning, useLearningUi } from './learning'
 import { SeedActionBar } from './SeedActionBar'
 import { createLearningSeed } from './seed'
 import styles from './page.module.css'
@@ -103,6 +103,9 @@ export default function LearningPage() {
             renderExtra={learning ? renderExtra : undefined}
             onAttach={sessionId ? () => attachCard(sessionId) : undefined}
             onSend={sessionId ? () => submitLearning(sessionId) : undefined}
+            onEditQuestion={
+              learning ? (qid) => window.open(editUrl(qid), '_blank', 'noopener') : undefined
+            }
             busy={typing}
           />
         ) : (

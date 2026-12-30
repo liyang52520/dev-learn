@@ -22,10 +22,12 @@ export type DraftAttachment = {
 /** 从页面送入的引用；发送时拼进用户消息，界面上展示为来源卡片。 */
 export type DraftContext = {
   id: string
-  kind: 'text' | 'question' | 'image'
+  kind: 'text' | 'question' | 'article' | 'image'
   title: string
   text: string
   url?: string
+  /** 整篇引用的去重键，只用于草稿判重，不随消息发送 */
+  sourceKey?: string
 }
 
 type Draft = { text: string; attachments: DraftAttachment[]; contexts: DraftContext[] }

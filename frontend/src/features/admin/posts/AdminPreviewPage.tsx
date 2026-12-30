@@ -54,6 +54,7 @@ export default function AdminPreviewPage() {
           post={{
             meta: post.meta,
             html: rendered.data.html,
+            markdown: post.body,
             toc: rendered.data.toc,
             prev: null,
             next: null,

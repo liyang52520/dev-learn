@@ -38,6 +38,7 @@ export const MessageList = ({
   learning = false,
   quickNav = false,
   renderExtra,
+  onEditQuestion,
 }: {
   session: Session
   streaming: boolean
@@ -47,6 +48,8 @@ export const MessageList = ({
   /** 右侧提问快速跳转：两条以上用户提问时出现 */
   quickNav?: boolean
   renderExtra?: (message: Extract<Message, { role: 'assistant' }>) => React.ReactNode
+  /** 伪装页：学习提问的铅笔按钮按题目 qid 打开题库后台 */
+  onEditQuestion?: (qid: string) => void
 }) => {
   const isMobile = useIsMobile()
   const messages = getVisibleMessages(session)
@@ -69,6 +72,24 @@ export const MessageList = ({
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
+  const questionEdit = (message: Message) => {
+    if (!learning || !onEditQuestion) {
+      return undefined
+    }
+    const index = session.messages.findIndex((item) => item.id === message.id)
+    if (index < 0) {
+      return undefined
+    }
+    for (let cursor = index + 1; cursor < session.messages.length; cursor += 1) {
+      const next = session.messages[cursor]
+      if (next.role === 'user') break
+      const qid = next.role === 'assistant' ? next.learning?.qid : undefined
+      if (qid) {
+        return () => onEditQuestion(qid)
+      }
+    }
+    return undefined
+  }
   const navItems: MessageNavItem[] = messages.flatMap((message) =>
     message.role === 'user'
       ? [{ id: message.id, title: (message.userText ?? message.content).trim() }]
@@ -92,6 +113,7 @@ export const MessageList = ({
                   versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                   onSelectVersion={selectVersion}
                   editInert={learning}
+                  onEditQuestion={questionEdit(message)}
                 />
               ) : (
                 <AssistantMessage
